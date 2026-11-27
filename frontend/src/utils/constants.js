@@ -27,7 +27,7 @@ export const STAGES = {
 }
 
 // Tahap terakhir yang sudah selesai. Menu dengan stage di atas angka ini masih placeholder.
-export const DONE_STAGE = 4
+export const DONE_STAGE = 5
 
 // Menu utama. "stage" = tahap pengerjaan (lihat PANDUAN-TAHAP.md).
 // "todo" ditampilkan di halaman placeholder sampai tahapnya selesai.

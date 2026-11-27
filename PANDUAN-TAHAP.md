@@ -10,7 +10,7 @@ Pengembangan NEXA dibagi menjadi 5 tahap agar beban kerja tidak menumpuk dan set
 | 2 | Data kendaraan, dokumen, Asset Timeline | Backend: Alifya. Frontend: Firmansyah. Validasi: Akmal | M4 | 14–20 Okt | **Kode selesai, perlu diuji tim** |
 | 3 | Inspeksi + Asset Health Score, pencatatan biaya | Backend: Mulyo. Frontend: Firmansyah. Validasi checklist: Akmal | M5–M6 | 21 Okt–3 Nov | **Kode selesai, perlu diuji tim** |
 | 4 | Inventaris & sparepart, stok minimum | Backend: Alifya. Frontend: Firmansyah. Validasi & uji: Kemal | M6–M7 | 28 Okt–10 Nov | **Kode selesai, perlu diuji tim** |
-| 5 | Penjualan, laporan PDF/Excel, manajemen pengguna, dashboard lengkap, UAT | Backend: Alifya & Mulyo. Frontend: Firmansyah. Uji & user manual: Kemal. UAT: Akmal | M8–M10 | 11 Nov–1 Des | Belum |
+| 5 | Penjualan, laporan PDF/Excel, manajemen pengguna, dashboard lengkap, UAT | Backend: Alifya & Mulyo. Frontend: Firmansyah. Uji & user manual: Kemal. UAT: Akmal | M8–M10 | 11 Nov–1 Des | **Kode selesai, uji fungsi lolos (27 Nov). UAT belum** |
 
 Perkiraan tanggal memakai rapat pertama tim (23 September 2026, log kegiatan) sebagai awal M1. Kalau dosen menetapkan tanggal mulai lain, geser tabel ini. Dengan patokan ini, **14 November 2026 jatuh di M8**, yaitu minggu Mid-Project Review. Saat itu Tahap 1–4 harus sudah berjalan dan teruji, dan Tahap 5 baru dimulai.
 
@@ -354,7 +354,7 @@ Detail motor ditambah bagian `parts` (sparepart yang dipakai).
 
 ---
 
-## Tahap 5 — Penjualan, laporan, pengguna, dashboard lengkap
+## Tahap 5 — Penjualan, laporan, pengguna, dashboard lengkap (KODE SELESAI)
 
 **Tujuan:** siklus motor lengkap sampai terjual, laporan bisa diunduh, admin bisa mengelola pengguna, lalu UAT bersama pemilik usaha.
 
@@ -534,4 +534,4 @@ Isi tabel ini setiap kali sebuah tahap selesai di-merge. Tuliskan juga hal yang 
 | 2 | (kode ditulis 26 Okt 2026) | (draf awal, perlu review tim) | Lihat tabel uji Tahap 2 | Isi setelah diuji. Edit data motor juga dicatat di timeline (tipe `edit`). |
 | 3 | (kode ditulis 26 Okt 2026) | (draf awal, perlu review tim) | Lihat tabel uji Tahap 3 | Isi setelah diuji. Rumus skor sama di backend (`Health_score.php`) dan frontend (`utils/health.js`). |
 | 4 | (kode ditulis 26 Okt 2026) | (draf awal, perlu review tim) | Lihat tabel uji Tahap 4 | Isi setelah diuji. Barang keluar dicek ulang di database supaya stok tidak bisa minus. |
-| 5 | | | | |
+| 5 | 27 Nov 2026 | Alifya (draf, perlu review tim) | Uji 1–10 lolos (API + tampilan, PHP 7.3) | Notifikasi dibuat di `Notification_model` (dipakai `/api/notifications` dan dashboard). Transaksi Lunas menyimpan `dp` = harga. Pengguna yang dinonaktifkan langsung keluar (tokennya dihapus). Sisa: UAT, user manual, berita acara. |

@@ -20,6 +20,9 @@ import StatusForm from '@/components/forms/StatusForm.vue'
 import DocumentForm from '@/components/forms/DocumentForm.vue'
 import CostForm from '@/components/forms/CostForm.vue'
 import StockOutForm from '@/components/forms/StockOutForm.vue'
+import SaleForm from '@/components/forms/SaleForm.vue'
+import SaleCompleteForm from '@/components/forms/SaleCompleteForm.vue'
+import { cancelSale, markPaid } from '@/utils/sales'
 
 const route = useRoute()
 const data = ref(null)
@@ -259,7 +262,14 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
             </div>
           </div>
           <EmptyState v-else :text="m.status === 'siap' ? 'Motor siap dijual dan belum ada booking.' : 'Motor belum siap dijual.'" />
-          <p class="small text-body-secondary mb-0 mt-3"><i class="bi bi-info-circle me-1"></i>Booking, pelunasan, dan pembatalan dikerjakan di Tahap 5.</p>
+          <div v-if="can('sale.edit')" class="d-flex gap-2 mt-3">
+            <button v-if="!data.sale && m.status === 'siap'" class="btn btn-primary" @click="modal = { type: 'sale' }">Booking / jual</button>
+            <template v-if="data.sale?.payment_status === 'Booking'">
+              <button class="btn btn-primary" @click="modal = { type: 'complete' }">Selesaikan penjualan</button>
+              <button class="btn btn-light" @click="cancelSale({ ...data.sale, motor_code: m.code }).then((ok) => ok && load())">Batalkan booking</button>
+            </template>
+            <button v-if="data.sale?.payment_status === 'Belum lunas'" class="btn btn-light" @click="markPaid(data.sale).then((ok) => ok && load())">Tandai lunas</button>
+          </div>
         </template>
       </div>
     </section>
@@ -269,5 +279,7 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
     <DocumentForm v-if="modal?.type === 'doc'" :motor-id="m.id" :doc="modal.doc" @close="modal = null" @saved="done" />
     <CostForm v-if="modal?.type === 'cost'" :motor-id="m.id" @close="modal = null" @saved="done" />
     <StockOutForm v-if="modal?.type === 'part'" :motor-id="m.id" @close="modal = null" @saved="done" />
+    <SaleForm v-if="modal?.type === 'sale'" :motor="m" @close="modal = null" @saved="done" />
+    <SaleCompleteForm v-if="modal?.type === 'complete'" :sale="data.sale" @close="modal = null" @saved="done" />
   </template>
 </template>

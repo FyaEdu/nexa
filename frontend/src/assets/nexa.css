@@ -57,7 +57,7 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5 { font-family: var(--nx-cond); font-weight: 
 .nx-card > .card-header { background: #fff; padding: 14px 18px; border-color: var(--nx-line); }
 .nx-hello { font-size: 17px; color: var(--nx-mute); margin: 0; }
 .nx-hello b { color: var(--nx-ink); font-weight: 600; }
-.nx-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #fff; border: 1px solid var(--nx-line); border-radius: 12px; }
+.nx-strip { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); background: #fff; border: 1px solid var(--nx-line); border-radius: 12px; }
 .nx-strip > div { padding: 16px 18px; border-left: 1px solid var(--nx-line); min-width: 0; }
 .nx-strip > div:first-child { border-left: 0; }
 .nx-strip .v { font: 700 30px/1.1 var(--nx-cond); }

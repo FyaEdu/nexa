@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { api } from '@/api'
 import { useRoute, useRouter } from 'vue-router'
 import { auth, logout } from '@/stores/auth'
 import { MENU, ROLES, DONE_STAGE } from '@/utils/constants'
@@ -11,7 +12,11 @@ const navOpen = ref(false)
 const menu = computed(() => MENU.filter((m) => m.roles.includes(auth.user?.role)))
 const initials = computed(() => (auth.user?.name || '').split(' ').map((x) => x[0]).slice(0, 2).join(''))
 
-watch(() => route.fullPath, () => { navOpen.value = false })
+const notes = ref([])
+const bell = ref(false)
+async function loadNotes() { try { notes.value = (await api.get('/notifications')).notifications } catch { /* abaikan */ } }
+onMounted(loadNotes)
+watch(() => route.fullPath, () => { navOpen.value = false; bell.value = false; loadNotes() })
 
 async function doLogout() {
   await logout()
@@ -44,6 +49,18 @@ async function doLogout() {
         </button>
         <h1 class="nx-title">{{ route.meta.title }}</h1>
         <div class="d-flex align-items-center gap-2">
+          <div class="position-relative">
+            <button type="button" class="btn btn-light position-relative" :aria-label="`Notifikasi (${notes.length})`" :aria-expanded="bell" @click="bell = !bell">
+              <i class="bi bi-bell"></i>
+              <span v-if="notes.length" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ notes.length }}</span>
+            </button>
+            <div v-if="bell" class="card shadow position-absolute end-0 mt-1 p-2" style="width: 320px; max-width: 90vw; z-index: 1050; max-height: 60vh; overflow: auto">
+              <p v-if="!notes.length" class="small text-body-secondary m-2">Tidak ada notifikasi.</p>
+              <router-link v-for="(n, i) in notes" :key="i" :to="n.link" class="d-block p-2 rounded text-decoration-none text-reset small border-bottom">
+                <i class="bi me-1" :class="n.icon"></i><b>{{ n.title }}</b><div class="text-body-secondary">{{ n.detail }}</div>
+              </router-link>
+            </div>
+          </div>
           <div class="nx-avatar" aria-hidden="true">{{ initials }}</div>
           <div class="d-none d-md-block lh-sm">
             <div class="fw-semibold small">{{ auth.user?.name }}</div>

@@ -8,14 +8,17 @@ import PlaceholderView from '@/views/PlaceholderView.vue'
 
 const roles = (key) => MENU.find((m) => m.key === key).roles
 
-// Halaman Tahap 2-4 (sudah selesai)
+// Halaman Tahap 2-5 (sudah selesai)
 const builtRoutes = [
   { path: '/kendaraan', name: 'kendaraan', component: () => import('@/views/MotorListView.vue'), meta: { title: 'Kendaraan', roles: roles('kendaraan') } },
   { path: '/kendaraan/:id(\\d+)/:tab?', name: 'kendaraan-detail', component: () => import('@/views/MotorDetailView.vue'), meta: { title: 'Detail kendaraan', roles: roles('kendaraan'), menu: 'kendaraan' } },
   { path: '/inspeksi', name: 'inspeksi', component: () => import('@/views/InspectionListView.vue'), meta: { title: 'Inspeksi', roles: roles('inspeksi') } },
   { path: '/inspeksi/baru/:motorId(\\d+)?', name: 'inspeksi-baru', component: () => import('@/views/InspectionFormView.vue'), meta: { title: 'Inspeksi baru', roles: roles('inspeksi'), menu: 'inspeksi' } },
   { path: '/biaya', name: 'biaya', component: () => import('@/views/CostView.vue'), meta: { title: 'Biaya', roles: roles('biaya') } },
-  { path: '/inventaris', name: 'inventaris', component: () => import('@/views/InventoryView.vue'), meta: { title: 'Inventaris & sparepart', roles: roles('inventaris') } }
+  { path: '/inventaris', name: 'inventaris', component: () => import('@/views/InventoryView.vue'), meta: { title: 'Inventaris & sparepart', roles: roles('inventaris') } },
+  { path: '/penjualan', name: 'penjualan', component: () => import('@/views/SalesView.vue'), meta: { title: 'Penjualan', roles: roles('penjualan') } },
+  { path: '/laporan', name: 'laporan', component: () => import('@/views/ReportView.vue'), meta: { title: 'Laporan', roles: roles('laporan') } },
+  { path: '/pengguna', name: 'pengguna', component: () => import('@/views/UserView.vue'), meta: { title: 'Pengguna', roles: roles('pengguna') } }
 ]
 
 // Menu yang tahapnya belum dikerjakan memakai PlaceholderView.

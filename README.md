@@ -10,7 +10,7 @@ Aplikasi web manajemen aset untuk usaha jual beli dan restorasi motor. Proyek Ko
 | Pelaporan (Tahap 5) | PhpSpreadsheet (Excel), Dompdf (PDF) |
 | Lingkungan opsional | Docker + Docker Compose (PHP 8.2, Node 20) |
 
-**Status saat ini: kode Tahap 1–4 dari 5 sudah selesai** (target Mid-Project Review M8, sekitar 14 November 2026). Pembagian tahap, tugas, dan kriteria selesainya ada di [`PANDUAN-TAHAP.md`](PANDUAN-TAHAP.md). Baca file itu sebelum mulai mengerjakan.
+**Status saat ini: kode Tahap 1–5 sudah selesai** (27 November 2026). Tinggal UAT bersama pemilik usaha dan user manual. Pembagian tahap, tugas, dan kriteria selesainya ada di [`PANDUAN-TAHAP.md`](PANDUAN-TAHAP.md). Baca file itu sebelum mulai mengerjakan.
 
 Ada dua cara menjalankan aplikasi. Pilih salah satu.
 

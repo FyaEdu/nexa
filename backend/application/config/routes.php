@@ -42,17 +42,17 @@ $route['api/inventory/transactions']['get'] = 'api/inventory/transactions';
 $route['api/inventory/in']['post']          = 'api/inventory/stock_in';
 $route['api/inventory/out']['post']         = 'api/inventory/stock_out';
 
-// ---- Tahap 5: penjualan, laporan, pengguna, notifikasi (BELUM) ----
-// $route['api/customers']['get']             = 'api/customers/index';
-// $route['api/customers']['post']            = 'api/customers/create';
-// $route['api/sales']['get']                 = 'api/sales/index';
-// $route['api/sales']['post']                = 'api/sales/create';
-// $route['api/sales/(:num)/complete']['post'] = 'api/sales/complete/$1';
-// $route['api/sales/(:num)/paid']['post']    = 'api/sales/mark_paid/$1';
-// $route['api/sales/(:num)/cancel']['post']  = 'api/sales/cancel/$1';
-// $route['api/reports/(:any)']['get']        = 'api/reports/show/$1';
-// $route['api/users']['get']                 = 'api/users/index';
-// $route['api/users']['post']                = 'api/users/create';
-// $route['api/users/(:num)']['put']          = 'api/users/update/$1';
-// $route['api/users/(:num)/toggle']['post']  = 'api/users/toggle/$1';
-// $route['api/notifications']['get']         = 'api/notifications/index';
+// ---- Tahap 5: penjualan, laporan, pengguna, notifikasi (SUDAH) ----
+$route['api/customers']['get']             = 'api/customers/index';
+$route['api/customers']['post']            = 'api/customers/create';
+$route['api/sales']['get']                 = 'api/sales/index';
+$route['api/sales']['post']                = 'api/sales/create';
+$route['api/sales/(:num)/complete']['post'] = 'api/sales/complete/$1';
+$route['api/sales/(:num)/paid']['post']    = 'api/sales/mark_paid/$1';
+$route['api/sales/(:num)/cancel']['post']  = 'api/sales/cancel/$1';
+$route['api/reports/(:any)']['get']        = 'api/reports/show/$1';
+$route['api/users']['get']                 = 'api/users/index';
+$route['api/users']['post']                = 'api/users/create';
+$route['api/users/(:num)']['put']          = 'api/users/update/$1';
+$route['api/users/(:num)/toggle']['post']  = 'api/users/toggle/$1';
+$route['api/notifications']['get']         = 'api/notifications/index';

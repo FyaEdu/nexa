@@ -40,7 +40,27 @@ class Dashboard extends Api_Controller
 			       COALESCE(SUM(CASE WHEN stock <= min_stock THEN 1 ELSE 0 END), 0) AS low
 			FROM inventory_items')->row_array();
 
+		// Tahap 5: grafik modal vs harga, komposisi biaya, notifikasi
+		$chart = array();
+		foreach ($this->motor_model->all() as $m) {
+			$chart[] = array('id' => $m['id'], 'code' => $m['code'], 'model' => $m['model'], 'status' => $m['status'],
+				'modal' => $m['total_modal'], 'price' => $m['price']);
+		}
+		$composition = array();
+		foreach ($this->db->query('SELECT c.name, COALESCE(SUM(x.amount), 0) AS total FROM cost_categories c
+			LEFT JOIN motor_costs x ON x.category_id = c.id GROUP BY c.id, c.name ORDER BY c.id')->result_array() as $r) {
+			$composition[] = array('name' => $r['name'], 'total' => (int) $r['total']);
+		}
+		$composition[] = array('name' => 'Sparepart', 'total' => (int) $this->db->query('SELECT COALESCE(SUM(total), 0) AS t FROM sparepart_usage')->row()->t);
+		$this->load->model('notification_model');
+		$self = $this;
+
 		$this->respond(array(
+			'chart'            => $chart,
+			'cost_composition' => $composition,
+			'notifications'    => $this->notification_model->all(function ($p) use ($self) {
+				return $self->can($p);
+			}),
 			'status_counts'    => $counts,
 			'total_motor'      => array_sum($counts),
 			'modal_tertanam'   => (int) $money['modal_tertanam'],
