@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Tahap 5: penjualan.
  * GET  /api/sales
- * POST /api/sales                 {motor_id, customer_id | customer{name,phone,address}, price, dp, date, mode: booking|lunas|belum}
+ * POST /api/sales                 {motor_id, customer_id | customer{name,phone,email,address}, price, dp, date, mode: booking|lunas|belum}
  * POST /api/sales/{id}/complete   {price, sale_date, payment_status: Lunas|Belum lunas}
  * POST /api/sales/{id}/paid
  * POST /api/sales/{id}/cancel

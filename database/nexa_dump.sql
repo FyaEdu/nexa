@@ -165,7 +165,8 @@ CREATE TABLE customers (
   name       VARCHAR(100) NOT NULL,
   phone      VARCHAR(30),
   address    VARCHAR(200),
-  created_at DATETIME
+  created_at DATETIME,
+  email      VARCHAR(100)
 );
 
 -- Booking & penjualan. payment_status: Booking | Lunas | Belum lunas | Batal
@@ -201,11 +202,11 @@ INSERT INTO roles (id,code,name) VALUES (1,'admin','Administrator');
 INSERT INTO roles (id,code,name) VALUES (2,'owner','Pemilik Usaha');
 INSERT INTO roles (id,code,name) VALUES (3,'ops','Staff Operasional');
 INSERT INTO roles (id,code,name) VALUES (4,'sales','Staff Penjualan');
-INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (1,1,'Alifya Putri Aisyka','admin','admin@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$12$XZyK2Hp8kgwIDJxNQOCZXeDADaMPhKgWtqgY50JgRAyU1PWdUQi0a');
-INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (2,2,'Akmal Lutfan Hasibuan','pemilik','pemilik@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$12$3AEdYn3iFgrkK4D87k0QfOdO7aZr3hxlD.tMO2vkVfj.dz7CJhlDS');
-INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (3,3,'Muhammad Kemal Pasha','operasional','ops@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$12$ta9bpeTHKXzHYZPPSe/Cxe3VhuvHNLNm7gS3LItbQElW5yt3kii6q');
-INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (4,4,'Mulyo Saputra','penjualan','sales@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$12$VxnIiMpgmspjgRBkh8.4wOofDvIYjyrJTm8gbVZbLcVvg89WdV60e');
-INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (5,3,'Firmansyah','mekanik','mekanik@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$12$8ZRlzA9hOwxRTjwrDFR7Y.ntEpKpo/Zs/c/vKIyw0mF5EDuq5p2Fy');
+INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (1,1,'Alifya Putri Aisyka','admin','admin@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$10$8cuFvNqETH5sswhItAz1K.vJDvR4VXYszQj55tuWAvUf8dj64nH3G');
+INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (2,2,'Akmal Lutfan Hasibuan','pemilik','pemilik@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$10$YZWhN9p2eUPmAe7BzpMBG.n5sPWk8Ll7JYU9pMhSb95IWekSoabFC');
+INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (3,3,'Muhammad Kemal Pasha','operasional','ops@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$10$dOlpWcu70q0HHfimDSxMcuZGVFuafxDZFTf5IjMaPdzSTqfDqen7a');
+INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (4,4,'Mulyo Saputra','penjualan','sales@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$10$kHck3e2l6FbtPVEgFoNmF.HPbmBq9cuCsACK7L02rN/4QzFqxesyS');
+INSERT INTO users (id,role_id,name,username,email,is_active,created_at,updated_at,password_hash) VALUES (5,3,'Firmansyah','mekanik','mekanik@nexa.local',1,'2026-08-01 08:00:00','2026-08-01 08:00:00','$2y$10$Fa9gBYbxoomkGJO3sioH7ud2bH.Bk9b5KxSCESIcuTdr34A.o1bGO');
 INSERT INTO cost_categories (id,name,description) VALUES (1,'Operasional','Pengambilan, pengiriman, bahan bakar, transportasi');
 INSERT INTO cost_categories (id,name,description) VALUES (2,'Perbaikan','Aksesori, sparepart dari luar gudang, bahan pendukung, jasa bengkel');
 INSERT INTO cost_categories (id,name,description) VALUES (3,'Surat-surat','Pajak, STNK, BPKB, balik nama');
@@ -401,9 +402,9 @@ INSERT INTO vehicle_documents (id,motor_id,doc_type,doc_number,status,expiry_dat
 INSERT INTO vehicle_documents (id,motor_id,doc_type,doc_number,status,expiry_date,note,created_at,updated_at) VALUES (10,4,'Faktur','','Lengkap',NULL,'','2026-09-11 10:27:00','2026-09-11 10:28:00');
 INSERT INTO vehicle_documents (id,motor_id,doc_type,doc_number,status,expiry_date,note,created_at,updated_at) VALUES (11,5,'STNK','30219987','Lengkap','2026-11-20','','2026-09-26 11:01:00','2026-09-26 11:02:00');
 INSERT INTO vehicle_documents (id,motor_id,doc_type,doc_number,status,expiry_date,note,created_at,updated_at) VALUES (12,5,'BPKB','R-0081123','Lengkap',NULL,'','2026-09-26 11:04:00','2026-09-26 11:05:00');
-INSERT INTO customers (id,name,phone,address,created_at) VALUES (1,'Rizky Pratama','0812-8841-2290','Bekasi Timur','2026-09-01 08:00:00');
-INSERT INTO customers (id,name,phone,address,created_at) VALUES (2,'Dewi Anggraini','0857-1120-4418','Ciputat, Tangerang Selatan','2026-09-01 08:00:00');
-INSERT INTO customers (id,name,phone,address,created_at) VALUES (3,'Bagus Santoso','0813-9902-1187','Cimahi, Bandung','2026-09-01 08:00:00');
+INSERT INTO customers (id,name,phone,address,created_at,email) VALUES (1,'Rizky Pratama','0812-8841-2290','Bekasi Timur','2026-09-01 08:00:00','rizky.pratama@example.com');
+INSERT INTO customers (id,name,phone,address,created_at,email) VALUES (2,'Dewi Anggraini','0857-1120-4418','Ciputat, Tangerang Selatan','2026-09-01 08:00:00','dewi.anggraini@example.com');
+INSERT INTO customers (id,name,phone,address,created_at,email) VALUES (3,'Bagus Santoso','0813-9902-1187','Cimahi, Bandung','2026-09-01 08:00:00','bagus.santoso@example.com');
 INSERT INTO sales (id,motor_id,customer_id,booking_date,sale_date,price,dp,payment_status,created_by,created_at,updated_at) VALUES (1,1,3,'2026-09-25','2026-09-28',13000000,1500000,'Lunas',4,'2026-09-25 08:44:00','2026-09-28 08:47:00');
 INSERT INTO sales (id,motor_id,customer_id,booking_date,sale_date,price,dp,payment_status,created_by,created_at,updated_at) VALUES (2,2,2,'2026-10-14',NULL,24000000,2000000,'Booking',4,'2026-10-14 09:22:00','2026-10-14 09:23:00');
 INSERT INTO sales (id,motor_id,customer_id,booking_date,sale_date,price,dp,payment_status,created_by,created_at,updated_at) VALUES (3,3,1,'2026-10-02','2026-10-05',13800000,1000000,'Lunas',4,'2026-10-02 10:01:00','2026-10-05 10:04:00');

@@ -23,7 +23,7 @@ class Customer_model extends CI_Model
 		return $this->db->get_where('customers', array('id' => (int) $id))->row_array();
 	}
 
-	/** Validasi {name, phone, address}. Kunci error diberi awalan $prefix. */
+	/** Validasi {name, phone, email, address}. Kunci error diberi awalan $prefix. */
 	public function validate($in, $prefix = '')
 	{
 		$errors = array();
@@ -34,6 +34,10 @@ class Customer_model extends CI_Model
 		if ($phone !== '' && ! preg_match('/^[0-9+\-\s]{6,20}$/', $phone)) {
 			$errors[$prefix . 'phone'] = 'Nomor telepon tidak valid.';
 		}
+		$email = trim(isset($in['email']) ? (string) $in['email'] : '');
+		if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+			$errors[$prefix . 'email'] = 'Email tidak valid.';
+		}
 
 		return $errors;
 	}
@@ -43,6 +47,7 @@ class Customer_model extends CI_Model
 		$this->db->insert('customers', array(
 			'name'       => trim((string) $in['name']),
 			'phone'      => trim(isset($in['phone']) ? (string) $in['phone'] : ''),
+			'email'      => trim(isset($in['email']) ? (string) $in['email'] : ''),
 			'address'    => trim(isset($in['address']) ? (string) $in['address'] : ''),
 			'created_at' => date('Y-m-d H:i:s'),
 		));

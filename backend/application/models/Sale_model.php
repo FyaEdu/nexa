@@ -9,7 +9,7 @@ class Sale_model extends CI_Model
 {
 	private function select()
 	{
-		return 'SELECT s.*, c.name AS customer_name, c.phone AS customer_phone,
+		return 'SELECT s.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email,
 			m.code AS motor_code, m.brand, m.model, m.year, m.plate_number, m.status AS motor_status,
 			' . Motor_model::MODAL_SQL . ' AS total_modal
 			FROM sales s JOIN customers c ON c.id = s.customer_id JOIN motors m ON m.id = s.motor_id';
@@ -25,14 +25,18 @@ class Sale_model extends CI_Model
 		return $r;
 	}
 
-	/** @param string $month YYYY-MM, filter tanggal terjual (atau booking kalau belum terjual) */
-	public function all($month = '')
+	/** $from/$to YYYY-MM-DD (boleh kosong), filter tanggal terjual (atau booking kalau belum terjual) */
+	public function all($from = '', $to = '')
 	{
-		$sql  = $this->select();
+		$sql  = $this->select() . ' WHERE 1 = 1';
 		$bind = array();
-		if ($month !== '') {
-			$sql   .= " WHERE strftime('%Y-%m', COALESCE(s.sale_date, s.booking_date)) = ?";
-			$bind[] = $month;
+		if ($from !== '') {
+			$sql   .= ' AND COALESCE(s.sale_date, s.booking_date) >= ?';
+			$bind[] = $from;
+		}
+		if ($to !== '') {
+			$sql   .= ' AND COALESCE(s.sale_date, s.booking_date) <= ?';
+			$bind[] = $to;
 		}
 		$sql .= ' ORDER BY COALESCE(s.sale_date, s.booking_date) DESC, s.id DESC';
 

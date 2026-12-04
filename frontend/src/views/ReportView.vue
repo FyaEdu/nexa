@@ -6,18 +6,19 @@ import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 
 const TYPES = [
-  { key: 'motor', label: 'Biaya & keuntungan per motor', month: 'Bulan beli' },
-  { key: 'stok', label: 'Stok gudang & nilai inventaris' },
-  { key: 'pemakaian', label: 'Pemakaian sparepart bulanan', month: 'Bulan pemakaian' },
-  { key: 'penjualan', label: 'Rekap penjualan', month: 'Bulan transaksi' }
+  { key: 'motor', label: 'Biaya & keuntungan per motor', range: 'tanggal beli' },
+  { key: 'stok', label: 'Stok gudang & nilai inventaris', range: 'tanggal mutasi stok' },
+  { key: 'pemakaian', label: 'Pemakaian sparepart', range: 'tanggal pemakaian' },
+  { key: 'penjualan', label: 'Rekap penjualan', range: 'tanggal transaksi' }
 ]
 const type = ref('motor')
-const month = ref('')
+const from = ref('')
+const to = ref('')
 const data = ref(null)
 const error = ref('')
 const busy = ref('')
 
-const query = (format) => `/reports/${type.value}?format=${format}` + (month.value && current().month ? `&month=${month.value}` : '')
+const query = (format) => `/reports/${type.value}?format=${format}&from=${from.value}&to=${to.value}`
 const current = () => TYPES.find((t) => t.key === type.value)
 
 async function load() {
@@ -25,11 +26,11 @@ async function load() {
   error.value = ''
   try { data.value = await api.get(query('json')) } catch (e) { error.value = e.message }
 }
-watch([type, month], load, { immediate: true })
+watch([type, from, to], load, { immediate: true })
 
 async function get(format) {
   busy.value = format
-  try { await download(query(format), `nexa-laporan-${type.value}.${format}`) } catch (e) { error.value = e.message } finally { busy.value = '' }
+  try { await download(query(format), `nexa-laporan-${type.value}${from.value || to.value ? `_${from.value || 'awal'}_sd_${to.value || 'sekarang'}` : ''}.${format}`) } catch (e) { error.value = e.message } finally { busy.value = '' }
 }
 const cell = (v, t) => (v === null || v === undefined || v === '' ? '–' : t === 'money' ? rupiah(v) : t === 'int' ? Number(v).toLocaleString('id-ID') : v)
 </script>
@@ -39,7 +40,10 @@ const cell = (v, t) => (v === null || v === undefined || v === '' ? '–' : t ==
     <div class="d-flex flex-wrap gap-2 flex-grow-1">
       <button v-for="t in TYPES" :key="t.key" class="nx-chip" :class="{ on: type === t.key }" @click="type = t.key">{{ t.label }}</button>
     </div>
-    <input v-if="current().month" v-model="month" type="month" class="form-control w-auto" :aria-label="current().month" :title="current().month" />
+    <label class="d-flex align-items-center gap-1 small" :title="'Filter ' + current().range">Dari
+      <input v-model="from" type="date" class="form-control w-auto" :max="to || undefined" :aria-label="'Dari ' + current().range" /></label>
+    <label class="d-flex align-items-center gap-1 small" :title="'Filter ' + current().range">s.d.
+      <input v-model="to" type="date" class="form-control w-auto" :min="from || undefined" :aria-label="'Sampai ' + current().range" /></label>
     <button class="btn btn-light" :disabled="!!busy || !data" @click="get('xlsx')"><i class="bi bi-file-earmark-excel me-1"></i>Unduh Excel</button>
     <button class="btn btn-light" :disabled="!!busy || !data" @click="get('pdf')"><i class="bi bi-file-earmark-pdf me-1"></i>Unduh PDF</button>
   </div>

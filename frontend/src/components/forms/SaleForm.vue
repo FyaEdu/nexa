@@ -14,7 +14,7 @@ const motors = ref([])
 const customers = ref([])
 const custMode = ref('lama')
 const f = reactive({ motor_id: props.motor?.id || '', customer_id: '', price: props.motor?.target_price || '', dp: '', date: today(), mode: 'booking' })
-const c = reactive({ name: '', phone: '', address: '' })
+const c = reactive({ name: '', phone: '', email: '', address: '' })
 const errors = ref({})
 const error = ref('')
 const saving = ref(false)
@@ -85,6 +85,7 @@ async function submit() {
         <div v-else class="row g-2">
           <div class="col-sm-6"><FormField label="Nama" :error="errors['customer.name']"><input v-model="c.name" class="form-control" required /></FormField></div>
           <div class="col-sm-6"><FormField label="Telepon" :error="errors['customer.phone']"><input v-model="c.phone" class="form-control" inputmode="tel" /></FormField></div>
+          <div class="col-12"><FormField label="Email (untuk penawaran, promosi, kartu garansi)" :error="errors['customer.email']"><input v-model="c.email" type="email" class="form-control" /></FormField></div>
           <div class="col-12"><FormField label="Alamat" :error="errors['customer.address']"><input v-model="c.address" class="form-control" /></FormField></div>
         </div>
       </div>

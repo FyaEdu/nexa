@@ -2086,21 +2086,24 @@
     "name": "Rizky Pratama",
     "phone": "0812-8841-2290",
     "address": "Bekasi Timur",
-    "created_at": "2026-09-01 08:00:00"
+    "created_at": "2026-09-01 08:00:00",
+    "email": "rizky.pratama@example.com"
    },
    {
     "id": 2,
     "name": "Dewi Anggraini",
     "phone": "0857-1120-4418",
     "address": "Ciputat, Tangerang Selatan",
-    "created_at": "2026-09-01 08:00:00"
+    "created_at": "2026-09-01 08:00:00",
+    "email": "dewi.anggraini@example.com"
    },
    {
     "id": 3,
     "name": "Bagus Santoso",
     "phone": "0813-9902-1187",
     "address": "Cimahi, Bandung",
-    "created_at": "2026-09-01 08:00:00"
+    "created_at": "2026-09-01 08:00:00",
+    "email": "bagus.santoso@example.com"
    }
   ],
   "sales": [

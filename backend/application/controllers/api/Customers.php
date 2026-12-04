@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Tahap 5: customer.
  * GET  /api/customers
- * POST /api/customers  {name, phone, address}
+ * POST /api/customers  {name, phone, email, address}
  */
 class Customers extends Api_Controller
 {

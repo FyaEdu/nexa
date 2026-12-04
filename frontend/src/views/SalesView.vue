@@ -106,9 +106,9 @@ async function act(fn, s) { if (await fn(s)) load() }
       <EmptyState v-if="!customers.length" text="Belum ada customer." />
       <div v-else class="table-responsive">
         <table class="table nx-table align-middle mb-0">
-          <thead><tr><th>Nama</th><th>Telepon</th><th>Alamat</th><th class="text-end">Transaksi</th></tr></thead>
+          <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th class="text-end">Transaksi</th></tr></thead>
           <tbody>
-            <tr v-for="c in customers" :key="c.id"><td class="fw-semibold">{{ c.name }}</td><td>{{ c.phone || '–' }}</td><td>{{ c.address || '–' }}</td><td class="text-end">{{ c.sale_count }}</td></tr>
+            <tr v-for="c in customers" :key="c.id"><td class="fw-semibold">{{ c.name }}</td><td>{{ c.phone || '–' }}</td><td>{{ c.email || '–' }}</td><td>{{ c.address || '–' }}</td><td class="text-end">{{ c.sale_count }}</td></tr>
           </tbody>
         </table>
       </div>

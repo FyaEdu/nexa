@@ -250,7 +250,7 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
           <div v-if="data.sale" class="row g-4">
             <div class="col-md-6">
               <dl class="nx-kv">
-                <dt>Customer</dt><dd>{{ data.sale.customer_name }}</dd><dt>Telepon</dt><dd>{{ data.sale.customer_phone || '–' }}</dd>
+                <dt>Customer</dt><dd>{{ data.sale.customer_name }}</dd><dt>Telepon</dt><dd>{{ data.sale.customer_phone || '–' }}</dd><dt>Email</dt><dd>{{ data.sale.customer_email || '–' }}</dd>
                 <dt>Tanggal booking</dt><dd>{{ tanggal(data.sale.booking_date) }}</dd><dt>Tanggal terjual</dt><dd>{{ tanggal(data.sale.sale_date) }}</dd>
               </dl>
             </div>

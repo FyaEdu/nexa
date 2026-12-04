@@ -160,7 +160,8 @@ CREATE TABLE customers (
   name       VARCHAR(100) NOT NULL,
   phone      VARCHAR(30),
   address    VARCHAR(200),
-  created_at DATETIME
+  created_at DATETIME,
+  email      VARCHAR(100)
 );
 
 -- Booking & penjualan. payment_status: Booking | Lunas | Belum lunas | Batal

@@ -418,18 +418,20 @@ File yang dibuat:
 | --- | --- | --- | --- |
 | GET/POST | `/api/customers` | sale.view / sale.edit | Daftar dan tambah customer. |
 | GET | `/api/sales` | sale.view | Semua transaksi + laba. |
-| POST | `/api/sales` | sale.edit | Body `{motor_id, customer_id atau customer baru {name, phone, address}, price, dp, date, mode: booking/lunas/belum}`. |
+| POST | `/api/sales` | sale.edit | Body `{motor_id, customer_id atau customer baru {name, phone, email, address}, price, dp, date, mode: booking/lunas/belum}`. |
 | POST | `/api/sales/{id}/complete` | sale.edit | Body `{price, sale_date, payment_status}`. |
 | POST | `/api/sales/{id}/paid` | sale.edit | Tandai lunas. |
 | POST | `/api/sales/{id}/cancel` | sale.edit | Batalkan booking. |
-| GET | `/api/reports/{jenis}?month=&format=json/xlsx/pdf` | report.view | Lihat daftar jenis laporan di bawah tabel. |
+| GET | `/api/reports/{jenis}?from=&to=&format=json/xlsx/pdf` | report.view | Lihat daftar jenis laporan di bawah tabel. |
 | GET/POST/PUT | `/api/users`, `/api/users/{id}`, `/api/users/{id}/toggle` | user.manage | Lihat aturan pengguna di bawah tabel. |
 | GET | `/api/notifications` | login | Lihat isi notifikasi di bawah tabel. |
 
 Jenis laporan untuk `/api/reports/{jenis}`:
 - `motor`: biaya & keuntungan per motor.
 - `stok`: stok gudang & nilai inventaris.
-- `pemakaian`: pemakaian sparepart bulanan.
+- `pemakaian`: pemakaian sparepart.
+
+Semua laporan memakai rentang tanggal `from`–`to` (YYYY-MM-DD, boleh kosong = semua periode), sesuai masukan Bu Yosi 3 Des 2026. Laporan `stok` menampilkan barang masuk/keluar dalam rentang dan stok + nilai per tanggal akhir.
 - `penjualan`: rekap penjualan.
 
 Format `json` dipakai untuk pratinjau. Format `xlsx` dibuat dengan PhpSpreadsheet dan `pdf` dengan Dompdf, keduanya dikirim sebagai file unduhan.
@@ -487,7 +489,7 @@ Tambahan di dashboard (`GET /api/dashboard`):
 | 5 | Batalkan booking RX-King | Status kembali Siap dijual. Timeline mencatat pembatalan. |
 | 6 | Unduh laporan biaya & keuntungan (Excel) | File .xlsx terbuka di Excel dan baris total benar. |
 | 7 | Unduh laporan stok (PDF) | File .pdf berisi 13 barang. |
-| 8 | Laporan pemakaian bulan September 2026 | 7 unit, total Rp 715.000. |
+| 8 | Laporan pemakaian 01/09/2026 s.d. 30/09/2026 | 7 unit, total Rp 715.000. |
 | 9 | Admin menonaktifkan akun `mekanik` | Akun itu tidak bisa login lagi. |
 | 10 | Grafik dashboard | 7 motor, batang modal dan harga. |
 
@@ -535,3 +537,4 @@ Isi tabel ini setiap kali sebuah tahap selesai di-merge. Tuliskan juga hal yang 
 | 3 | (kode ditulis 26 Okt 2026) | (draf awal, perlu review tim) | Lihat tabel uji Tahap 3 | Isi setelah diuji. Rumus skor sama di backend (`Health_score.php`) dan frontend (`utils/health.js`). |
 | 4 | (kode ditulis 26 Okt 2026) | (draf awal, perlu review tim) | Lihat tabel uji Tahap 4 | Isi setelah diuji. Barang keluar dicek ulang di database supaya stok tidak bisa minus. |
 | 5 | 27 Nov 2026 | Alifya (draf, perlu review tim) | Uji 1–10 lolos (API + tampilan, PHP 7.3) | Notifikasi dibuat di `Notification_model` (dipakai `/api/notifications` dan dashboard). Transaksi Lunas menyimpan `dp` = harga. Pengguna yang dinonaktifkan langsung keluar (tokennya dihapus). Sisa: UAT, user manual, berita acara. |
+| 5 (revisi) | 4 Des 2026 | Alifya | Uji API rentang tanggal + email customer lolos (PHP 7.3) | Masukan Bu Yosi (meet 3 Des): semua laporan pakai rentang tanggal dari–sampai, customer punya email (penawaran/promosi/kartu garansi). Migration baru `20261204000001_tambah_email_customer`: jalankan `php index.php tools migrate`. Akmal mulai input data riil. |

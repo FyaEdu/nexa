@@ -159,9 +159,9 @@ def doc(mid, typ, st, num, exp, date, by=K):
     log(mid, 'dokumen', f'Dokumen dicatat: {typ}', st + (f', no. {num}' if num else ''), date, by)
 
 
-def customer(name, phone, addr):
+def customer(name, phone, addr, email):
     cid = nid('customers')
-    T['customers'].append({'id': cid, 'name': name, 'phone': phone, 'address': addr, 'created_at': '2026-09-01 08:00:00'})
+    T['customers'].append({'id': cid, 'name': name, 'phone': phone, 'address': addr, 'created_at': '2026-09-01 08:00:00', 'email': email})
     return cid
 
 
@@ -192,9 +192,9 @@ for row in [('SP-001', 'Headlamp LED', 'pcs', 500000, 5, 2, 'Rak A1'), ('SP-002'
             ('SP-013', 'Knalpot standar', 'pcs', 450000, 1, 1, 'Rak B2')]:
     I[row[0]] = item(*row)
 stock_in(I['SP-010'], 2, 230000, 'CV Mitra Motor', '2026-10-10', K, 'Pembelian rutin')
-C = {'rizky': customer('Rizky Pratama', '0812-8841-2290', 'Bekasi Timur'),
-     'dewi': customer('Dewi Anggraini', '0857-1120-4418', 'Ciputat, Tangerang Selatan'),
-     'bagus': customer('Bagus Santoso', '0813-9902-1187', 'Cimahi, Bandung')}
+C = {'rizky': customer('Rizky Pratama', '0812-8841-2290', 'Bekasi Timur', 'rizky.pratama@example.com'),
+     'dewi': customer('Dewi Anggraini', '0857-1120-4418', 'Ciputat, Tangerang Selatan', 'dewi.anggraini@example.com'),
+     'bagus': customer('Bagus Santoso', '0813-9902-1187', 'Cimahi, Bandung', 'bagus.santoso@example.com')}
 
 # ---------------- 7 motor, tiap tahap lifecycle terwakili ----------------
 # NX-001 Satria: terjual lunas
