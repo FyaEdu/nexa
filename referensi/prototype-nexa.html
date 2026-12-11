@@ -540,7 +540,7 @@ function opDoc(d,by,date){
   log(doc.motor_id,'dokumen',`${isNew?'Dokumen dicatat':'Dokumen diperbarui'}: ${doc.type}`,doc.status+(doc.number?', no. '+doc.number:''),date,by);
   return doc;
 }
-function opCustomer(d){const c={id:uid('k'),name:d.name.trim(),phone:d.phone||'',address:d.address||'',note:d.note||''};db.customers.push(c);return c}
+function opCustomer(d){const c={id:uid('k'),name:d.name.trim(),phone:d.phone||'',email:(d.email||'').trim(),address:d.address||'',note:d.note||''};db.customers.push(c);return c}
 function opBooking(motor_id,customer_id,price,dp,date,by){
   const s={id:uid('j'),motor_id,customer_id,price:+price||0,dp:+dp||0,booking_date:date||today(),sale_date:'',status:'Booking'};
   db.sales.push(s);
@@ -565,7 +565,7 @@ function opCancel(sale_id,by,reason){
 
 /* ---------- seed (demo data) ---------- */
 function seed(){
-  db={version:1,seq:1,users:[],motors:[],inspections:[],costs:[],inventory:[],inv_tx:[],documents:[],customers:[],sales:[],activities:[]};
+  db={version:2,seq:1,users:[],motors:[],inspections:[],costs:[],inventory:[],inv_tx:[],documents:[],customers:[],sales:[],activities:[]};
   db.users=[
     {id:'u1',name:'Alifya Putri Aisyka',username:'admin',email:'admin@nexa.local',password:'admin123',role:'admin',active:true},
     {id:'u2',name:'Akmal Lutfan Hasibuan',username:'pemilik',email:'pemilik@nexa.local',password:'pemilik123',role:'owner',active:true},
@@ -589,9 +589,9 @@ function seed(){
 
   const ins=(o)=>{const it={};CHECK.forEach(g=>g.items.forEach(([k])=>it[k]=o[k]||'baik'));return it};
   const cust={
-    rizky:opCustomer({name:'Rizky Pratama',phone:'0812-8841-2290',address:'Bekasi Timur'}),
-    dewi:opCustomer({name:'Dewi Anggraini',phone:'0857-1120-4418',address:'Ciputat, Tangerang Selatan'}),
-    bagus:opCustomer({name:'Bagus Santoso',phone:'0813-9902-1187',address:'Cimahi, Bandung'})
+    rizky:opCustomer({name:'Rizky Pratama',phone:'0812-8841-2290',email:'rizky.pratama@example.com',address:'Bekasi Timur'}),
+    dewi:opCustomer({name:'Dewi Anggraini',phone:'0857-1120-4418',email:'dewi.anggraini@example.com',address:'Ciputat, Tangerang Selatan'}),
+    bagus:opCustomer({name:'Bagus Santoso',phone:'0813-9902-1187',email:'bagus.santoso@example.com',address:'Cimahi, Bandung'})
   };
   const doc=(m,type,status,number,expiry,date)=>opDoc({motor_id:m.id,type,status,number,expiry},K,date);
 
@@ -681,9 +681,9 @@ function seed(){
 
 /* ---------- state ---------- */
 const state={user:null,path:'dashboard',modal:null,navOpen:false,notifOpen:false,loginError:'',
-  f:{motorQ:'',motorStatus:'all',costMotor:'all',costCat:'all',invQ:'',invTab:'stok',saleTab:'transaksi',report:'motor',reportMonth:'',inspMotor:'',inspDraft:null}};
+  f:{motorQ:'',motorStatus:'all',costMotor:'all',costCat:'all',invQ:'',invTab:'stok',saleTab:'transaksi',report:'motor',repFrom:'',repTo:'',inspMotor:'',inspDraft:null}};
 try{db=JSON.parse(lsGet(STORE)||'null')}catch(e){db=null}
-if(!db||db.version!==1){seed();save()}
+if(!db||db.version!==2){seed();save()}
 (function(){const sid=lsGet(SESS);const u=sid&&db.users.find(x=>x.id===sid&&x.active);if(u)state.user=u})();
 const role=()=>state.user?state.user.role:null;
 const can=p=>!!state.user&&(PERM[p]||[]).includes(state.user.role);
@@ -917,7 +917,7 @@ function tabPenjualan(m){
   if(s){
     const c=custById(s.customer_id)||{};
     out=`<div class="grid-2"><dl class="kv">
-      <dt>Customer</dt><dd>${esc(c.name)}</dd><dt>Telepon</dt><dd>${esc(c.phone||'–')}</dd><dt>Alamat</dt><dd>${esc(c.address||'–')}</dd>
+      <dt>Customer</dt><dd>${esc(c.name)}</dd><dt>Telepon</dt><dd>${esc(c.phone||'–')}</dd><dt>Email</dt><dd>${esc(c.email||'–')}</dd><dt>Alamat</dt><dd>${esc(c.address||'–')}</dd>
       <dt>Tanggal booking</dt><dd>${fmtDate(s.booking_date)}</dd><dt>Tanggal terjual</dt><dd>${s.sale_date?fmtDate(s.sale_date):'–'}</dd></dl>
       <dl class="kv"><dt>Harga jual</dt><dd>${rp(s.price)}</dd><dt>DP diterima</dt><dd>${rp(s.dp)}</dd><dt>Sisa pembayaran</dt><dd>${rp(s.status==='Lunas'?0:s.price-s.dp)}</dd>
       <dt>Status pembayaran</dt><dd>${tonePill(s.status)}</dd><dt class="tot">Laba/rugi</dt><dd class="tot ${s.price-modalOf(m)>=0?'pos':'neg'}">${rp(s.price-modalOf(m))}</dd></dl></div>
@@ -1036,63 +1036,68 @@ function pagePenjualan(){
     ${sales.map(s=>{const m=motorById(s.motor_id)||{},c=custById(s.customer_id)||{};const pf=s.price-modalOf(m);return `<tr class="click" data-act="go" data-to="motor/${m.id}/penjualan"><td>${fmtDate(s.sale_date||s.booking_date)}</td><td><div class="t-main">${esc(motorName(m))}</div><div class="t-sub">${esc(m.code)}</div></td><td>${esc(c.name)}</td><td class="num">${rp(s.price)}</td><td class="num">${rp(s.dp)}</td><td>${tonePill(s.status)}</td><td class="num ${s.status==='Batal'?'muted':pf>=0?'pos':'neg'}">${s.status==='Batal'?'–':rp(pf)}</td></tr>`}).join('')}</tbody></table>`:emptyBox('Belum ada transaksi penjualan.'))
     :tab==='siap'?(ready.length?`<table class="tbl"><thead><tr><th>Motor</th><th>No. polisi</th><th>Kondisi</th><th class="num">Total modal</th><th class="num">Harga target</th><th class="num">Laba (est.)</th>${can('sale')?'<th></th>':''}</tr></thead><tbody>
     ${ready.map(m=>`<tr><td><a href="#/motor/${m.id}" data-act="go" data-to="motor/${m.id}" class="t-main">${esc(motorName(m))}</a><div class="t-sub">${esc(m.code)}</div></td><td><span class="plate">${esc(m.plate)}</span></td><td>${health(m.health)}</td><td class="num">${rp(modalOf(m))}</td><td class="num">${rp(m.target_price)}</td><td class="num ${profitOf(m)>=0?'pos':'neg'}">${rp(profitOf(m))}</td>${can('sale')?`<td><div class="row-acts"><button class="btn sm" data-act="modal" data-type="booking" data-motor="${m.id}">Catat booking</button></div></td>`:''}</tr>`).join('')}</tbody></table>`:emptyBox('Belum ada motor berstatus Siap dijual.'))
-    :(db.customers.length?`<table class="tbl"><thead><tr><th>Nama</th><th>Telepon</th><th>Alamat</th><th>Transaksi</th></tr></thead><tbody>
-    ${db.customers.map(c=>{const n=db.sales.filter(s=>s.customer_id===c.id&&s.status!=='Batal');return `<tr><td class="t-main">${esc(c.name)}</td><td>${esc(c.phone||'–')}</td><td class="muted">${esc(c.address||'–')}</td><td>${n.length?n.map(s=>{const m=motorById(s.motor_id);return `${esc(m?m.model:'')} (${esc(s.status)})`}).join(', '):'–'}</td></tr>`}).join('')}</tbody></table>`:emptyBox('Belum ada customer.'))
+    :(db.customers.length?`<table class="tbl"><thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Transaksi</th></tr></thead><tbody>
+    ${db.customers.map(c=>{const n=db.sales.filter(s=>s.customer_id===c.id&&s.status!=='Batal');return `<tr><td class="t-main">${esc(c.name)}</td><td>${esc(c.phone||'–')}</td><td>${esc(c.email||'–')}</td><td class="muted">${esc(c.address||'–')}</td><td>${n.length?n.map(s=>{const m=motorById(s.motor_id);return `${esc(m?m.model:'')} (${esc(s.status)})`}).join(', '):'–'}</td></tr>`}).join('')}</tbody></table>`:emptyBox('Belum ada customer.'))
   }</div></section>`};
 }
 
 /* reports */
-const REPORTS={motor:'Biaya & keuntungan per motor',stok:'Stok gudang & nilai inventaris',pemakaian:'Penggunaan sparepart bulanan',penjualan:'Rekap penjualan'};
-function usageMonths(){const s=new Set(db.inv_tx.filter(t=>t.type==='out').map(t=>t.date.slice(0,7)));s.add(today().slice(0,7));return [...s].sort().reverse()}
+const REPORTS={motor:'Biaya & keuntungan per motor',stok:'Stok gudang & nilai inventaris',pemakaian:'Pemakaian sparepart',penjualan:'Rekap penjualan'};
+const REPORT_RANGE={motor:'tanggal beli',stok:'tanggal mutasi stok',pemakaian:'tanggal pemakaian',penjualan:'tanggal transaksi'};
+const inRange=d=>{const {repFrom:f,repTo:t}=state.f;return (!f||d>=f)&&(!t||d<=t)};
+function periodText(){const {repFrom:f,repTo:t}=state.f;if(!f&&!t)return 'Semua periode';return 'Periode '+(f?fmtDate(f):'awal')+' s.d. '+(t?fmtDate(t):'sekarang')}
 function buildReport(kind){
   if(kind==='motor'){
     const cols=[['Kode','t'],['Motor','t'],['No. polisi','t'],['Status','t'],['Harga beli','m'],...COST_CATS.map(k=>[k,'m']),['Sparepart','m'],['Total modal','m'],['Harga jual/target','m'],['Laba/rugi','m']];
-    const rows=db.motors.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(m=>{const cs=costsOf(m.id);return [m.code,motorName(m),m.plate,stLabel(m.status),+m.buy_price,...COST_CATS.map(k=>sum(cs.filter(c=>c.category===k),c=>c.amount)),sum(partsOf(m.id),t=>t.qty*t.price),modalOf(m),priceOf(m),priceOf(m)?profitOf(m):0]});
+    const rows=db.motors.filter(m=>inRange(m.buy_date)).sort((a,b)=>a.code.localeCompare(b.code)).map(m=>{const cs=costsOf(m.id);return [m.code,motorName(m),m.plate,stLabel(m.status),+m.buy_price,...COST_CATS.map(k=>sum(cs.filter(c=>c.category===k),c=>c.amount)),sum(partsOf(m.id),t=>t.qty*t.price),modalOf(m),priceOf(m),priceOf(m)?profitOf(m):0]});
     const tot=['Total','','','',...cols.slice(4).map((_,i)=>sum(rows,r=>r[4+i]))];
     return {title:REPORTS.motor,cols,rows,tot};
   }
   if(kind==='stok'){
-    const cols=[['Kode','t'],['Barang','t'],['Satuan','t'],['Lokasi','t'],['Stok','n'],['Minimum','n'],['Harga satuan','m'],['Nilai','m'],['Keterangan','t']];
-    const rows=db.inventory.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(i=>[i.code,i.name,i.unit,i.location,i.stock,i.min,i.price,i.stock*i.price,stockText[stockLevel(i)]]);
-    return {title:REPORTS.stok,cols,rows,tot:['Total','','','',sum(rows,r=>r[4]),'','',sum(rows,r=>r[7]),'']};
+    const cols=[['Kode','t'],['Barang','t'],['Satuan','t'],['Lokasi','t'],['Masuk','n'],['Keluar','n'],['Stok akhir','n'],['Minimum','n'],['Harga satuan','m'],['Nilai','m'],['Keterangan','t']];
+    const to=state.f.repTo,sgn=t=>t.type==='in'?t.qty:-t.qty;
+    const rows=db.inventory.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(i=>{const tx=db.inv_tx.filter(t=>t.item_id===i.id),inP=tx.filter(t=>inRange(t.date));
+      const stock=i.stock-sum(tx.filter(t=>to&&t.date>to),sgn);/* stok per akhir periode = stok sekarang dikurangi mutasi setelah tanggal akhir */
+      return [i.code,i.name,i.unit,i.location,sum(inP.filter(t=>t.type==='in'),t=>t.qty),sum(inP.filter(t=>t.type==='out'),t=>t.qty),stock,i.min,i.price,stock*i.price,stockText[stockLevel(Object.assign({},i,{stock}))]]});
+    return {title:REPORTS.stok,cols,rows,tot:['Total','','','',sum(rows,r=>r[4]),sum(rows,r=>r[5]),'','','',sum(rows,r=>r[9]),'']};
   }
   if(kind==='pemakaian'){
-    const ym=state.f.reportMonth||usageMonths()[0];
     const cols=[['Tanggal','t'],['Kode','t'],['Barang','t'],['Jumlah','n'],['Satuan','t'],['Harga satuan','m'],['Total','m'],['Dipakai untuk','t'],['Oleh','t']];
-    const rows=db.inv_tx.filter(t=>t.type==='out'&&t.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{const i=itemById(t.item_id)||{},m=motorById(t.motor_id);return [t.date,i.code,i.name,t.qty,i.unit,t.price,t.qty*t.price,m?m.code+' '+motorName(m):(t.note||'Pemakaian umum'),t.by]});
-    return {title:REPORTS.pemakaian+' – '+monthLabel(ym),cols,rows,tot:['Total','','',sum(rows,r=>r[3]),'','',sum(rows,r=>r[6]),'','']};
+    const rows=db.inv_tx.filter(t=>t.type==='out'&&inRange(t.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{const i=itemById(t.item_id)||{},m=motorById(t.motor_id);return [t.date,i.code,i.name,t.qty,i.unit,t.price,t.qty*t.price,m?m.code+' '+motorName(m):(t.note||'Pemakaian umum'),t.by]});
+    return {title:REPORTS.pemakaian,cols,rows,tot:['Total','','',sum(rows,r=>r[3]),'','',sum(rows,r=>r[6]),'','']};
   }
-  const cols=[['Tanggal','t'],['Motor','t'],['Customer','t'],['Status','t'],['Harga jual','m'],['DP','m'],['Total modal','m'],['Laba/rugi','m']];
-  const rows=db.sales.filter(s=>s.status!=='Batal').sort((a,b)=>(a.sale_date||a.booking_date).localeCompare(b.sale_date||b.booking_date)).map(s=>{const m=motorById(s.motor_id);return [s.sale_date||s.booking_date,m.code+' '+motorName(m),(custById(s.customer_id)||{}).name,s.status,s.price,s.dp,modalOf(m),s.price-modalOf(m)]});
-  return {title:REPORTS.penjualan,cols,rows,tot:['Total','','','',sum(rows,r=>r[4]),sum(rows,r=>r[5]),sum(rows,r=>r[6]),sum(rows,r=>r[7])]};
+  const cols=[['Tanggal','t'],['Motor','t'],['Customer','t'],['Email','t'],['Status','t'],['Harga jual','m'],['DP','m'],['Total modal','m'],['Laba/rugi','m']];
+  const rows=db.sales.filter(s=>s.status!=='Batal'&&inRange(s.sale_date||s.booking_date)).sort((a,b)=>(a.sale_date||a.booking_date).localeCompare(b.sale_date||b.booking_date)).map(s=>{const m=motorById(s.motor_id);return [s.sale_date||s.booking_date,m.code+' '+motorName(m),(custById(s.customer_id)||{}).name,(custById(s.customer_id)||{}).email||'–',s.status,s.price,s.dp,modalOf(m),s.price-modalOf(m)]});
+  return {title:REPORTS.penjualan,cols,rows,tot:['Total','','','','',sum(rows,r=>r[5]),sum(rows,r=>r[6]),sum(rows,r=>r[7]),sum(rows,r=>r[8])]};
 }
 const cellFmt=(v,t)=>t==='m'?(v===''?'':rp(v)):t==='n'?(v===''?'':String(v)):(/^\d{4}-\d{2}-\d{2}$/.test(String(v))?fmtDate(v):esc(v));
 function pageLaporan(){
   const k=state.f.report,r=buildReport(k);
-  const months=usageMonths();
+  const {repFrom:f,repTo:t}=state.f,rl=REPORT_RANGE[k];
   return {title:'Laporan',body:`
   <div class="chips">${Object.entries(REPORTS).map(([key,l])=>`<button class="chip ${k===key?'on':''}" data-act="setF" data-k="report" data-v="${key}">${esc(l)}</button>`).join('')}</div>
   <section class="panel">
-    <div class="panel-h"><div><h2>${esc(r.title)}</h2><p class="small muted">Per ${fmtDate(today())}, ${r.rows.length} baris</p></div>
+    <div class="panel-h"><div><h2>${esc(r.title)}</h2><p class="small muted">${periodText()}, ${r.rows.length} baris</p></div>
       <div class="report-acts">
-        ${k==='pemakaian'?`<label class="field"><span class="sr">Bulan</span><select data-change="reportMonth">${opts(months.map(m=>[m,monthLabel(m)]),state.f.reportMonth||months[0])}</select></label>`:''}
+        <label class="field" title="Filter ${rl}">Dari<input type="date" data-change="repFrom" value="${esc(f)}" ${t?`max="${esc(t)}"`:''} aria-label="Dari ${rl}"></label>
+        <label class="field" title="Filter ${rl}">s.d.<input type="date" data-change="repTo" value="${esc(t)}" ${f?`min="${esc(f)}"`:''} aria-label="Sampai ${rl}"></label>
         <button class="btn" data-act="export" data-fmt="xlsx">${ic('down',16)}Unduh Excel</button>
         <button class="btn" data-act="export" data-fmt="pdf">${ic('down',16)}Unduh PDF</button>
       </div></div>
     <div class="table-wrap">${r.rows.length?`<table class="tbl nowrap"><thead><tr>${r.cols.map(([h,t])=>`<th class="${t!=='t'?'num':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>
     ${r.rows.map(row=>`<tr>${row.map((v,i)=>`<td class="${r.cols[i][1]!=='t'?'num':''}">${cellFmt(v,r.cols[i][1])}</td>`).join('')}</tr>`).join('')}</tbody>
-    <tfoot><tr>${r.tot.map((v,i)=>`<td class="${r.cols[i][1]!=='t'?'num':''}">${cellFmt(v,r.cols[i][1])}</td>`).join('')}</tr></tfoot></table>`:emptyBox('Tidak ada data untuk laporan ini.')}</div>
+    <tfoot><tr>${r.tot.map((v,i)=>`<td class="${r.cols[i][1]!=='t'?'num':''}">${cellFmt(v,r.cols[i][1])}</td>`).join('')}</tr></tfoot></table>`:emptyBox('Tidak ada data untuk periode ini.')}</div>
   </section>`};
 }
 async function exportReport(fmt){
   const r=buildReport(state.f.report);
   const slug=r.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  const fname=`nexa-${slug}-${today()}`;
+  const {repFrom:f,repTo:t}=state.f;const fname=`nexa-${slug}`+(f||t?`_${f||'awal'}_sd_${t||'sekarang'}`:`-${today()}`);
   let data,filename;
   try{
     if(fmt==='xlsx'){
       if(window.XLSX){
-        const aoa=[[r.title],['Dibuat '+today()+' oleh '+state.user.name],[],r.cols.map(c=>c[0]),...r.rows,r.tot];
+        const aoa=[[r.title],[periodText()],['Dibuat '+today()+' oleh '+state.user.name],[],r.cols.map(c=>c[0]),...r.rows,r.tot];
         const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=r.cols.map(c=>({wch:c[1]==='t'?22:16}));
         const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Laporan');
         data=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]);filename=fname+'.xlsx';
@@ -1105,7 +1110,7 @@ async function exportReport(fmt){
       const clean=s=>String(s).replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/−/g,'-').replace(/×/g,'x');
       const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
       doc.setFontSize(15);doc.text(clean('NEXA – '+r.title),14,15);
-      doc.setFontSize(9);doc.text(clean('Dibuat '+fmtDate(today())+' oleh '+state.user.name),14,21);
+      doc.setFontSize(9);doc.text(clean(periodText()+' · Dibuat '+fmtDate(today())+' oleh '+state.user.name),14,21);
       const fmt2=(v,t)=>clean(t==='m'?(v===''?'':rp(v)):t==='n'?String(v):(/^\d{4}-\d{2}-\d{2}$/.test(String(v))?fmtDate(v):v));
       const body=r.rows.map(row=>row.map((v,i)=>fmt2(v,r.cols[i][1])));
       const foot=[r.tot.map((v,i)=>fmt2(v,r.cols[i][1]))];
@@ -1120,7 +1125,10 @@ async function exportReport(fmt){
   }catch(e){toast('Laporan gagal dibuat: '+(e.message||e));return}
   let dl=null;
   try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dl=null}
-  if(!dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
+  if(!dl){/* dibuka langsung di browser (bukan di Claude): unduh biasa lewat link blob */
+    const blob=data instanceof Blob?data:new Blob(['\ufeff'+data],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Laporan diunduh: '+filename);return}
   try{await dl.save({filename,data});toast('Laporan disimpan: '+filename)}
   catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){toast('Masih ada unduhan yang menunggu konfirmasi.');return}toast('Unduhan tidak tersedia di tampilan ini.')}
 }
@@ -1210,12 +1218,12 @@ function modalView(){
         <label class="field full">Catatan<input name="note" value="${esc(d.note)}"></label>
         ${err}${acts('Simpan dokumen')}</form>`;break}
     case 'customer':{title='Customer baru';
-      body=`<form data-form="customer" class="fgrid"><label class="field">Nama<input name="name" required></label><label class="field">Telepon<input name="phone" type="tel"></label><label class="field full">Alamat<input name="address"></label>${err}${acts('Simpan customer')}</form>`;break}
+      body=`<form data-form="customer" class="fgrid"><label class="field">Nama<input name="name" required></label><label class="field">Telepon<input name="phone" type="tel"></label><label class="field full">Email (untuk penawaran, promosi, kartu garansi)<input name="email" type="email"></label><label class="field full">Alamat<input name="address"></label>${err}${acts('Simpan customer')}</form>`;break}
     case 'booking':{title='Catat booking atau penjualan';const m=M.motor?motorById(M.motor):null;
       body=`<form data-form="booking" class="fgrid">
         <label class="field full">Motor<select name="motor_id" required data-change="bookMotor"><option value="">Pilih motor siap jual</option>${opts(db.motors.filter(x=>x.status==='siap').map(x=>[x.id,`${x.code}, ${motorName(x)}, target ${rp(x.target_price)}`]),M.motor)}</select></label>
         <label class="field full">Customer<select name="customer_id" data-change="bookCust"><option value="__new">+ Customer baru</option>${opts(db.customers.map(c=>[c.id,`${c.name}, ${c.phone}`]),M.cust||'__new')}</select></label>
-        <div class="full fgrid" id="new-cust" ${M.cust&&M.cust!=='__new'?'hidden':''}><label class="field">Nama customer<input name="c_name"></label><label class="field">Telepon<input name="c_phone" type="tel"></label><label class="field full">Alamat<input name="c_address"></label></div>
+        <div class="full fgrid" id="new-cust" ${M.cust&&M.cust!=='__new'?'hidden':''}><label class="field">Nama customer<input name="c_name"></label><label class="field">Telepon<input name="c_phone" type="tel"></label><label class="field full">Email (untuk penawaran, promosi, kartu garansi)<input name="c_email" type="email"></label><label class="field full">Alamat<input name="c_address"></label></div>
         <label class="field">Harga jual disepakati (Rp)<input name="price" type="number" min="1" step="any" required value="${esc(m?m.target_price:'')}"></label>
         <label class="field">DP (Rp)<input name="dp" type="number" min="0" step="any" value="0"></label>
         <label class="field">Tanggal<input name="date" type="date" value="${today()}" required></label>
@@ -1268,7 +1276,7 @@ const FORMS={
   customer(d){opCustomer(d);commit('Customer ditambahkan.')},
   booking(d){
     let cid=d.customer_id;
-    if(cid==='__new'){if(!(d.c_name||'').trim())return modalError('Isi nama customer baru.');cid=opCustomer({name:d.c_name,phone:d.c_phone,address:d.c_address}).id}
+    if(cid==='__new'){if(!(d.c_name||'').trim())return modalError('Isi nama customer baru.');cid=opCustomer({name:d.c_name,phone:d.c_phone,email:d.c_email,address:d.c_address}).id}
     if(+d.dp>+d.price)return modalError('DP tidak boleh lebih besar dari harga jual.');
     const s=opBooking(d.motor_id,cid,d.price,d.dp,d.date,meName());
     if(d.mode!=='booking')opSell(s.id,d.price,d.mode==='lunas'?'Lunas':'Belum lunas',d.date,meName());
@@ -1294,7 +1302,8 @@ const FORMS={
 };
 const CHANGES={
   costMotor:el=>{state.f.costMotor=el.value;render()},
-  reportMonth:el=>{state.f.reportMonth=el.value;render()},
+  repFrom:el=>{state.f.repFrom=el.value;render()},
+  repTo:el=>{state.f.repTo=el.value;render()},
   costCatForm:el=>{const inp=el.form.querySelector('[name=item]');inp.setAttribute('list','dl-cost-'+COST_CATS.indexOf(el.value));inp.value=''},
   bookCust:el=>{const b=document.getElementById('new-cust');if(b)b.hidden=el.value!=='__new'},
   bookMotor:el=>{const m=motorById(el.value);const p=el.form.querySelector('[name=price]');if(m&&p)p.value=m.target_price||''},
