@@ -87,6 +87,11 @@ class Motor_cost_model extends CI_Model
 		return (int) $this->db->insert_id();
 	}
 
+	public function update($id, $data)
+	{
+		$this->db->where('id', (int) $id)->update('motor_costs', $data);
+	}
+
 	public function delete($id)
 	{
 		$this->db->where('id', (int) $id)->delete('motor_costs');

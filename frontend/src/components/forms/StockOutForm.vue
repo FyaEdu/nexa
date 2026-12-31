@@ -12,12 +12,13 @@ const emit = defineEmits(['close', 'saved'])
 
 const items = ref([])
 const motors = ref([])
-const f = reactive({ item_id: props.itemId || '', qty: 1, motor_id: props.motorId || '', trx_date: today(), note: '' })
+const f = reactive({ item_id: props.itemId || '', qty: 1, motor_id: props.motorId || '', trx_date: today(), note: '', reg_code: '', unit_price: '' })
 const errors = ref({})
 const error = ref('')
 const saving = ref(false)
 
 const selected = computed(() => items.value.find((i) => i.id === Number(f.item_id)))
+const price = computed(() => Number(f.unit_price) || selected.value?.unit_price || 0)
 
 onMounted(async () => {
   try {
@@ -69,9 +70,12 @@ async function submit() {
           </select>
         </FormField>
       </div>
+      <div class="col-sm-6"><FormField label="No. registrasi / batch (opsional)" :error="errors.reg_code"><input v-model="f.reg_code" class="form-control" maxlength="60" placeholder="Contoh: A1" /></FormField></div>
+      <div class="col-sm-6"><FormField label="Harga satuan batch (Rp, opsional)" :error="errors.unit_price"><input v-model="f.unit_price" type="number" min="0" class="form-control" placeholder="Kosongkan = harga default" /></FormField></div>
       <div class="col-12"><FormField label="Keterangan" :error="errors.note"><input v-model="f.note" class="form-control" placeholder="Opsional" /></FormField></div>
       <p v-if="selected" class="col-12 small text-body-secondary mb-0">
-        Nilai: {{ rupiah(selected.unit_price * (Number(f.qty) || 0)) }}<template v-if="f.motor_id">, otomatis ditambahkan ke modal motor.</template>
+        Nilai: {{ rupiah(price * (Number(f.qty) || 0)) }}<template v-if="f.motor_id">, otomatis ditambahkan ke modal motor.</template><template v-else>.</template>
+        Isi harga batch jika unit yang dipakai berbeda harga.
       </p>
       <div v-if="error" class="col-12"><div class="alert alert-danger py-2 mb-0">{{ error }}</div></div>
       <div class="col-12 d-flex justify-content-end gap-2">

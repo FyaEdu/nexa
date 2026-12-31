@@ -492,20 +492,30 @@ function opAddMotor(d,by,date){
   return m;
 }
 function opStatus(id,st,note,by,date){
-  const m=motorById(id);if(!m||m.status===st)return;
+  const m=motorById(id);if(!m)return;
+  if(m.status===st){// status sama: perbaiki tanggal & keterangan perubahan status terakhir
+    const a=db.activities.filter(x=>x.motor_id===id&&x.type!=='masuk'&&x.status===st).sort((x,y)=>y.seq-x.seq)[0];
+    if(a){if(date)a.date=date;if(note)a.detail=note}else log(id,'status','Status: '+stLabel(st),note||'',date,by,{status:st});
+    return;
+  }
   m.status=st;log(id,'status','Status: '+stLabel(st),note||'',date,by,{status:st});
 }
 function opInspect(motor_id,items,notes,by,date,inspector){
   const score=calcScore(items);
   const ins={id:uid('i'),motor_id,date:date||today(),inspector:inspector||by,items,notes:notes||'',score};
   db.inspections.push(ins);
-  const m=motorById(motor_id);m.health=score;
-  const perlu=Object.keys(items).filter(k=>items[k]==='perlu').map(itemLabel);
-  const rusak=Object.keys(items).filter(k=>items[k]==='rusak').map(itemLabel);
-  const det=[perlu.length?'Perlu perbaikan: '+perlu.join(', '):'',rusak.length?'Rusak/tidak ada: '+rusak.join(', '):''].filter(Boolean).join('. ')||'Semua item dalam kondisi baik';
-  log(motor_id,'inspeksi',`Inspeksi selesai, Health Score ${score}`,det,ins.date,by);
+  motorById(motor_id).health=lastScore(motor_id);
+  log(motor_id,'inspeksi',`Inspeksi selesai, Health Score ${score}`,inspDetail(items),ins.date,by,{ref:ins.id,status:'inspeksi'});
   return ins;
 }
+function inspDetail(items){
+  const perlu=Object.keys(items).filter(k=>items[k]==='perlu').map(itemLabel);
+  const rusak=Object.keys(items).filter(k=>items[k]==='rusak').map(itemLabel);
+  return [perlu.length?'Perlu perbaikan: '+perlu.join(', '):'',rusak.length?'Rusak/tidak ada: '+rusak.join(', '):''].filter(Boolean).join('. ')||'Semua item dalam kondisi baik';
+}
+const lastScore=id=>{const l=db.inspections.filter(x=>x.motor_id===id).reduce((b,x)=>!b||x.date>=b.date?x:b,null);return l?l.score:null};
+// inspeksi lama belum punya ref: cocokkan lewat motor + tanggal + skor
+const inspAct=ins=>db.activities.find(a=>a.ref===ins.id)||db.activities.find(a=>!a.ref&&a.type==='inspeksi'&&a.motor_id===ins.motor_id&&a.date===ins.date&&a.title.endsWith(' '+ins.score));
 function opCost(d,by){
   const c={id:uid('c'),motor_id:d.motor_id,category:d.category,item:(d.item||'').trim()||d.category,amount:+d.amount||0,date:d.date||today(),note:d.note||'',by:by||meName()};
   db.costs.push(c);
@@ -518,18 +528,20 @@ function opItem(d,by,date){
   if(+d.stock>0)opIn(it.id,+d.stock,it.price,'Stok awal',date,by);
   return it;
 }
-function opIn(item_id,qty,price,supplier,date,by,note){
+function opIn(item_id,qty,price,supplier,date,by,note,reg_code){
   const it=itemById(item_id);qty=+qty;if(!it||!(qty>0))return 'Jumlah harus lebih dari 0.';
   it.stock+=qty;if(+price>0)it.price=+price;
-  db.inv_tx.push({id:uid('t'),seq:db.seq++,item_id,type:'in',qty,price:+price||it.price,date:date||today(),supplier:supplier||'',motor_id:null,note:note||'',by:by||meName()});
+  db.inv_tx.push({id:uid('t'),seq:db.seq++,item_id,type:'in',qty,price:+price||it.price,date:date||today(),supplier:supplier||'',motor_id:null,note:note||'',reg_code:(reg_code||'').trim(),by:by||meName()});
   return null;
 }
-function opOut(item_id,qty,motor_id,date,by,note){
+function opOut(item_id,qty,motor_id,date,by,note,reg_code,price){
   const it=itemById(item_id);qty=+qty;if(!it||!(qty>0))return 'Jumlah harus lebih dari 0.';
   if(qty>it.stock)return `Stok ${it.name} hanya ${it.stock} ${it.unit}.`;
+  const usedPrice=+price>0?+price:it.price;
+  const rc=(reg_code||'').trim();
   it.stock-=qty;
-  db.inv_tx.push({id:uid('t'),seq:db.seq++,item_id,type:'out',qty,price:it.price,date:date||today(),supplier:'',motor_id:motor_id||null,note:note||'',by:by||meName()});
-  if(motor_id)log(motor_id,'sparepart',`Pakai ${it.name} × ${qty} ${it.unit}`,rp(qty*it.price)+' diambil dari stok gudang',date,by);
+  db.inv_tx.push({id:uid('t'),seq:db.seq++,item_id,type:'out',qty,price:usedPrice,date:date||today(),supplier:'',motor_id:motor_id||null,note:note||'',reg_code:rc,by:by||meName()});
+  if(motor_id)log(motor_id,'sparepart',`Pakai ${it.name} × ${qty} ${it.unit}${rc?' ('+rc+')':''}`,rp(qty*usedPrice)+' diambil dari stok gudang',date,by);
   return null;
 }
 function opDoc(d,by,date){
@@ -829,7 +841,7 @@ function pageMotorDetail(id,tab){
   tab=tab||'timeline';
   const acts=db.activities.filter(a=>a.motor_id===id).sort((a,b)=>a.date.localeCompare(b.date)||a.seq-b.seq);
   const ci=stIdx(m.status);
-  const reached={};acts.forEach(a=>{if(a.status&&!reached[a.status])reached[a.status]=a.date});
+  const reached={};acts.slice().sort((a,b)=>a.seq-b.seq).forEach(a=>{if(a.status)reached[a.status]=a.date});/* tanggal perubahan terakhir ke status itu */
   const road=STATUSES.map((s,i)=>{const cls=i<ci?'done':i===ci?'cur':'todo';return `<li class="${cls}"><span class="dot"></span><b>${esc(s.label)}</b><small>${i<=ci&&reached[s.key]?fmtDate(reached[s.key]):'&nbsp;'}</small></li>`}).join('');
   const costs=costsOf(id),parts=partsOf(id);
   const byCat=COST_CATS.map(k=>[k,sum(costs.filter(c=>c.category===k),c=>c.amount)]).filter(x=>x[1]>0);
@@ -846,6 +858,7 @@ function pageMotorDetail(id,tab){
       ${can('inspect')&&!sold?`<button class="btn" data-act="go" data-to="inspeksi/baru/${m.id}">${ic('clip',16)}Inspeksi baru</button>`:''}
       ${can('motor.status')&&!['booking','terjual'].includes(m.status)?`<button class="btn" data-act="modal" data-type="status" data-id="${m.id}">${ic('flag',16)}Ubah status</button>`:''}
       ${can('motor.edit')?`<button class="btn" data-act="modal" data-type="motor" data-id="${m.id}">${ic('edit',16)}Edit data</button>`:''}
+      ${can('motor.edit')&&!saleOf(m.id)?`<button class="btn danger" data-act="delMotor" data-id="${m.id}">${ic('trash',16)}Hapus motor</button>`:''}
     </div>
   </div>
   <section class="panel"><div class="panel-b"><div class="road-wrap"><ol class="road" aria-label="Tahapan siklus motor">${road}</ol></div></div></section>
@@ -879,7 +892,8 @@ function tabInspeksi(m){
   return `<div class="toolbar" style="margin-bottom:12px"><p class="grow muted">${list.length} kali inspeksi</p>${btn}</div>`+list.map((ins,i)=>`
     <details ${i===0?'open':''} class="panel" style="margin-bottom:10px"><summary class="panel-h" style="cursor:pointer;border-bottom:0"><span><b>${fmtDate(ins.date)}</b> <span class="muted">oleh ${esc(ins.inspector)}</span></span>${health(ins.score)}</summary>
     <div class="panel-b" style="border-top:1px solid var(--line)"><div class="grid-2">${CHECK.map(g=>`<div><h3 style="margin-bottom:6px">${esc(g.label)} <span class="muted small">${groupScore(g,ins.items)}</span></h3>${g.items.map(([k,l])=>{const v=ins.items[k]||'baik';return `<div class="toolbar" style="justify-content:space-between;padding:3px 0"><span>${esc(l)}</span><span class="pill tone-${v==='baik'?'good':v==='perlu'?'warn':'bad'}">${esc(vLabel(g,v))}</span></div>`}).join('')}</div>`).join('')}</div>
-    ${ins.notes?`<p style="margin-top:12px"><b>Catatan:</b> ${esc(ins.notes)}</p>`:''}</div></details>`).join('');
+    ${ins.notes?`<p style="margin-top:12px"><b>Catatan:</b> ${esc(ins.notes)}</p>`:''}
+    ${can('inspect')?`<div class="form-acts" style="margin-top:12px"><button class="btn danger" data-act="delInsp" data-id="${ins.id}">${ic('trash',16)}Hapus inspeksi</button><button class="btn" data-act="go" data-to="inspeksi/edit/${ins.id}">${ic('edit',16)}Edit inspeksi</button></div>`:''}</div></details>`).join('');
 }
 function tabBiaya(m){
   const list=costsOf(m.id).sort((a,b)=>b.date.localeCompare(a.date));
@@ -889,7 +903,7 @@ function tabBiaya(m){
 }
 function costTable(list,showMotor){
   return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Tanggal</th>${showMotor?'<th>Motor</th>':''}<th>Kategori</th><th>Rincian</th><th>Dicatat oleh</th><th class="num">Nominal</th>${can('cost')?'<th></th>':''}</tr></thead><tbody>
-  ${list.map(c=>{const m=motorById(c.motor_id);return `<tr><td>${fmtDate(c.date)}</td>${showMotor?`<td><a href="#/motor/${c.motor_id}/biaya" data-act="go" data-to="motor/${c.motor_id}/biaya">${esc(m?m.code+' '+m.model:'–')}</a></td>`:''}<td>${esc(c.category)}</td><td><div class="t-main">${esc(c.item)}</div>${c.note?`<div class="t-sub">${esc(c.note)}</div>`:''}</td><td class="muted">${esc(c.by)}</td><td class="num">${rp(c.amount)}</td>${can('cost')?`<td><div class="row-acts"><button class="icon-btn" title="Hapus biaya" aria-label="Hapus biaya" data-act="delCost" data-id="${c.id}">${ic('trash',16)}</button></div></td>`:''}</tr>`}).join('')}
+  ${list.map(c=>{const m=motorById(c.motor_id);return `<tr><td>${fmtDate(c.date)}</td>${showMotor?`<td><a href="#/motor/${c.motor_id}/biaya" data-act="go" data-to="motor/${c.motor_id}/biaya">${esc(m?m.code+' '+m.model:'–')}</a></td>`:''}<td>${esc(c.category)}</td><td><div class="t-main">${esc(c.item)}</div>${c.note?`<div class="t-sub">${esc(c.note)}</div>`:''}</td><td class="muted">${esc(c.by)}</td><td class="num">${rp(c.amount)}</td>${can('cost')?`<td><div class="row-acts"><button class="icon-btn" title="Edit biaya" aria-label="Edit biaya" data-act="modal" data-type="cost" data-id="${c.id}">${ic('edit',16)}</button><button class="icon-btn" title="Hapus biaya" aria-label="Hapus biaya" data-act="delCost" data-id="${c.id}">${ic('trash',16)}</button></div></td>`:''}</tr>`}).join('')}
   </tbody><tfoot><tr><td colspan="${showMotor?5:4}">Total</td><td class="num">${rp(sum(list,c=>c.amount))}</td>${can('cost')?'<td></td>':''}</tr></tfoot></table></div>`;
 }
 function tabSparepart(m){
@@ -898,7 +912,7 @@ function tabSparepart(m){
   if(!list.length)return emptyBox('Belum ada sparepart dari gudang yang dipakai untuk motor ini.',btn);
   return `<div class="toolbar" style="margin-bottom:12px"><p class="grow muted">Sparepart diambil dari stok gudang dan otomatis masuk ke modal motor.</p>${btn}</div>
   <div class="table-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Barang</th><th class="num">Jumlah</th><th class="num">Harga satuan</th><th class="num">Total</th><th>Oleh</th></tr></thead><tbody>
-  ${list.map(t=>{const it=itemById(t.item_id)||{};return `<tr><td>${fmtDate(t.date)}</td><td><div class="t-main">${esc(it.name)}</div><div class="t-sub">${esc(it.code)}${t.note?', '+esc(t.note):''}</div></td><td class="num">${t.qty} ${esc(it.unit)}</td><td class="num">${rp(t.price)}</td><td class="num">${rp(t.qty*t.price)}</td><td class="muted">${esc(t.by)}</td></tr>`}).join('')}
+  ${list.map(t=>{const it=itemById(t.item_id)||{};return `<tr><td>${fmtDate(t.date)}</td><td><div class="t-main">${esc(it.name)}</div><div class="t-sub">${esc(it.code)}${t.reg_code?' · Reg: '+esc(t.reg_code):''}${t.note?', '+esc(t.note):''}</div></td><td class="num">${t.qty} ${esc(it.unit)}</td><td class="num">${rp(t.price)}</td><td class="num">${rp(t.qty*t.price)}</td><td class="muted">${esc(t.by)}</td></tr>`}).join('')}
   </tbody><tfoot><tr><td colspan="4">Total</td><td class="num">${rp(sum(list,t=>t.qty*t.price))}</td><td></td></tr></tfoot></table></div>`;
 }
 function tabDokumen(m){
@@ -934,6 +948,7 @@ function tabPenjualan(m){
 /* inspection */
 function pageInspeksi(parts){
   if(parts[1]==='baru')return pageInspeksiForm(parts[2]);
+  if(parts[1]==='edit'){const ins=db.inspections.find(x=>x.id===parts[2]);if(ins)return pageInspeksiForm(ins.motor_id,ins)}
   const list=db.inspections.slice().sort((a,b)=>b.date.localeCompare(a.date));
   const waiting=db.motors.filter(m=>['masuk','inspeksi'].includes(m.status)&&!db.inspections.some(x=>x.motor_id===m.id));
   return {title:'Inspeksi',body:`
@@ -944,24 +959,25 @@ function pageInspeksi(parts){
   ${list.map(i=>{const m=motorById(i.motor_id);const bad=Object.values(i.items).filter(v=>v!=='baik').length;return `<tr class="click" data-act="go" data-to="motor/${i.motor_id}/inspeksi"><td>${fmtDate(i.date)}</td><td><div class="t-main">${esc(motorName(m))}</div><div class="t-sub">${esc(m?m.code:'')}</div></td><td>${esc(i.inspector)}</td><td>${bad?bad+' item perlu tindakan':'Semua baik'}</td><td>${health(i.score)}</td></tr>`}).join('')}</tbody></table>`:emptyBox('Belum ada inspeksi.')}
   </div></section>`};
 }
-function pageInspeksiForm(mid){
-  const choices=db.motors.filter(m=>m.status!=='terjual');
+function pageInspeksiForm(mid,ins){
+  const choices=ins?[motorById(mid)]:db.motors.filter(m=>m.status!=='terjual');
   const sel=mid&&motorById(mid)?mid:'';
-  const d=state.f.inspDraft&&state.f.inspDraft.motor===sel?state.f.inspDraft.items:{};
-  return {title:'Inspeksi baru',body:`
+  const d=ins?ins.items:state.f.inspDraft&&state.f.inspDraft.motor===sel?state.f.inspDraft.items:{};
+  return {title:ins?'Edit inspeksi':'Inspeksi baru',body:`
   <div><a href="#/inspeksi" class="btn sm ghost" data-act="go" data-to="${sel?'motor/'+sel+'/inspeksi':'inspeksi'}">${ic('back',16)}Kembali</a></div>
   <form data-form="inspect" class="insp" id="insp-form">
+    ${ins?`<input type="hidden" name="ins_id" value="${ins.id}">`:''}
     <div class="panel">
       <div class="panel-b fgrid" style="border-bottom:1px solid var(--line)">
-        <label class="field full">Motor yang diperiksa<select name="motor_id" required data-change="inspMotor"><option value="">Pilih motor</option>${opts(choices.map(m=>[m.id,`${m.code}, ${motorName(m)}, ${m.plate} (${stLabel(m.status)})`]),sel)}</select></label>
-        <label class="field">Tanggal inspeksi<input type="date" name="date" value="${today()}" required></label>
-        <label class="field">Pemeriksa / mekanik<input name="inspector" value="${esc(state.user.name)}" required></label>
+        <label class="field full">Motor yang diperiksa<select name="motor_id" required ${ins?'':'data-change="inspMotor"'}>${ins?'':'<option value="">Pilih motor</option>'}${opts(choices.map(m=>[m.id,`${m.code}, ${motorName(m)}, ${m.plate} (${stLabel(m.status)})`]),sel)}</select></label>
+        <label class="field">Tanggal inspeksi<input type="date" name="date" value="${esc(ins?ins.date:today())}" required></label>
+        <label class="field">Pemeriksa / mekanik<input name="inspector" value="${esc(ins?ins.inspector:state.user.name)}" required></label>
       </div>
       ${CHECK.map(g=>`<div class="cl-group"><h3>${esc(g.label)} <small>bobot ${g.weight}%</small></h3>${g.items.map(([k,l])=>`<div class="cl-item"><span id="lbl-${k}">${esc(l)}</span><div class="seg" role="radiogroup" aria-labelledby="lbl-${k}">${['baik','perlu','rusak'].map(v=>`<label><input type="radio" name="${k}" value="${v}" ${(d[k]||'baik')===v?'checked':''}><span data-v="${v}">${esc(vLabel(g,v))}</span></label>`).join('')}</div></div>`).join('')}</div>`).join('')}
-      <div class="panel-b" style="border-top:1px solid var(--line)"><label class="field">Catatan pemeriksa<textarea name="notes" placeholder="Contoh: rembes oli di gasket, kampas rem depan tinggal 1 mm"></textarea></label></div>
+      <div class="panel-b" style="border-top:1px solid var(--line)"><label class="field">Catatan pemeriksa<textarea name="notes" placeholder="Contoh: rembes oli di gasket, kampas rem depan tinggal 1 mm">${esc(ins?ins.notes:'')}</textarea></label></div>
     </div>
     <aside class="panel insp-side"><div class="panel-h"><h3>Asset Health Score</h3></div><div class="panel-b gauge-box" id="insp-score">${scorePreview(d)}</div>
-      <div class="panel-b" style="border-top:1px solid var(--line)"><label class="check" style="margin-bottom:12px"><input type="checkbox" name="to_repair" checked> Pindahkan status ke Dalam perbaikan jika ada temuan</label><button class="btn primary block">${ic('check',16)}Simpan hasil inspeksi</button></div></aside>
+      <div class="panel-b" style="border-top:1px solid var(--line)">${ins?'':`<label class="check" style="margin-bottom:12px"><input type="checkbox" name="to_repair" checked> Pindahkan status ke Dalam perbaikan jika ada temuan</label>`}<button class="btn primary block">${ic('check',16)}${ins?'Simpan perubahan':'Simpan hasil inspeksi'}</button></div></aside>
   </form>`};
 }
 function scorePreview(items){
@@ -1012,7 +1028,7 @@ function pageInventaris(){
   ${items.map(i=>{const l=stockLevel(i);return `<tr class="${l!=='good'?'low-'+l:''}"><td><div class="t-main">${esc(i.name)}</div><div class="t-sub">${esc(i.code)}</div></td><td>${esc(i.location||'–')}</td><td class="num"><b>${i.stock}</b> ${esc(i.unit)}</td><td class="num">${i.min}</td><td><span class="stock-ind ${l}"><i></i>${stockText[l]}</span></td><td class="num">${rp(i.price)}/${esc(i.unit)}</td><td class="num">${rp(i.stock*i.price)}</td>${can('inv')?`<td><div class="row-acts"><button class="icon-btn" title="Barang masuk" aria-label="Barang masuk ${esc(i.name)}" data-act="modal" data-type="in" data-item="${i.id}">${ic('arrowIn',16)}</button><button class="icon-btn" title="Edit barang" aria-label="Edit ${esc(i.name)}" data-act="modal" data-type="item" data-id="${i.id}">${ic('edit',16)}</button></div></td>`:''}</tr>`}).join('')}
   </tbody></table>`:emptyBox('Barang tidak ditemukan.')}</div></section>`:`
   <section class="panel"><div class="table-wrap">${tx.length?`<table class="tbl"><thead><tr><th>Tanggal</th><th>Barang</th><th>Jenis</th><th class="num">Jumlah</th><th>Supplier / dipakai untuk</th><th class="num">Nilai</th><th>Oleh</th></tr></thead><tbody>
-  ${tx.map(t=>{const i=itemById(t.item_id)||{};const m=t.motor_id&&motorById(t.motor_id);return `<tr><td>${fmtDate(t.date)}</td><td><div class="t-main">${esc(i.name)}</div><div class="t-sub">${esc(i.code)}</div></td><td>${t.type==='in'?'<span class="pill tone-good">Masuk</span>':'<span class="pill tone-warn">Keluar</span>'}</td><td class="num">${t.type==='in'?'+':'−'}${t.qty} ${esc(i.unit)}</td><td>${t.type==='in'?esc(t.supplier||'–'):m?`<a href="#/motor/${m.id}/sparepart" data-act="go" data-to="motor/${m.id}/sparepart">${esc(m.code)} ${esc(m.model)}</a>`:esc(t.note||'Pemakaian umum')}</td><td class="num">${rp(t.qty*t.price)}</td><td class="muted">${esc(t.by)}</td></tr>`}).join('')}
+  ${tx.map(t=>{const i=itemById(t.item_id)||{};const m=t.motor_id&&motorById(t.motor_id);return `<tr><td>${fmtDate(t.date)}</td><td><div class="t-main">${esc(i.name)}</div><div class="t-sub">${esc(i.code)}${t.reg_code?' · Reg: '+esc(t.reg_code):''}</div></td><td>${t.type==='in'?'<span class="pill tone-good">Masuk</span>':'<span class="pill tone-warn">Keluar</span>'}</td><td class="num">${t.type==='in'?'+':'−'}${t.qty} ${esc(i.unit)}</td><td>${t.type==='in'?esc(t.supplier||'–'):m?`<a href="#/motor/${m.id}/sparepart" data-act="go" data-to="motor/${m.id}/sparepart">${esc(m.code)} ${esc(m.model)}</a>`:esc(t.note||'Pemakaian umum')}</td><td class="num">${rp(t.qty*t.price)}</td><td class="muted">${esc(t.by)}</td></tr>`}).join('')}
   </tbody></table>`:emptyBox('Belum ada transaksi.')}</div></section>`}`};
 }
 
@@ -1172,16 +1188,16 @@ function modalView(){
         <label class="field">Status baru<select name="status">${opts(STATUSES.filter(s=>['masuk','inspeksi','perbaikan','siap'].includes(s.key)).map(s=>[s.key,s.label]),m.status)}</select></label>
         <label class="field">Tanggal<input type="date" name="date" value="${today()}"></label>
         <label class="field full">Keterangan<input name="note" placeholder="Opsional"></label>${err}${acts('Simpan status')}</form>`;break}
-    case 'cost':{title='Catat biaya';const cat=M.cat||'Operasional';
+    case 'cost':{const c=M.id?db.costs.find(x=>x.id===M.id)||{}:{};title=M.id?'Edit biaya':'Catat biaya';const cat=M.cat||c.category||'Operasional';
       body=`<form data-form="cost" class="fgrid">
-        <label class="field full">Motor${motorSel('motor_id',M.motor,null)}</label>
+        <label class="field full">Motor${motorSel('motor_id',M.motor||c.motor_id,null)}</label>
         <label class="field">Kategori<select name="category" data-change="costCatForm">${opts(COST_CATS,cat)}</select></label>
-        <label class="field">Tanggal<input type="date" name="date" value="${today()}" required></label>
-        <label class="field full">Rincian biaya<input name="item" required list="dl-cost-${COST_CATS.indexOf(cat)}" placeholder="Pilih atau ketik rincian"></label>
-        <label class="field">Nominal (Rp)<input name="amount" type="number" min="1" step="any" inputmode="numeric" required></label>
-        <label class="field">Keterangan<input name="note" placeholder="Contoh: kirim ke luar kota"></label>
+        <label class="field">Tanggal<input type="date" name="date" value="${esc(c.date||today())}" required></label>
+        <label class="field full">Rincian biaya<input name="item" required list="dl-cost-${COST_CATS.indexOf(cat)}" placeholder="Pilih atau ketik rincian" value="${esc(c.item)}"></label>
+        <label class="field">Nominal (Rp)<input name="amount" type="number" min="1" step="any" inputmode="numeric" required value="${esc(c.amount)}"></label>
+        <label class="field">Keterangan<input name="note" placeholder="Contoh: kirim ke luar kota" value="${esc(c.note)}"></label>
         <p class="hint full">Biaya kecil seperti bensin dan uang makan juga dihitung sebagai modal motor.</p>
-        ${err}${acts('Simpan biaya')}</form>${COST_CATS.map((c,i)=>`<datalist id="dl-cost-${i}">${opts(COST_ITEMS[c])}</datalist>`).join('')}`;break}
+        ${err}${acts(M.id?'Simpan perubahan':'Simpan biaya')}</form>${COST_CATS.map((c,i)=>`<datalist id="dl-cost-${i}">${opts(COST_ITEMS[c])}</datalist>`).join('')}`;break}
     case 'item':{const it=M.id?itemById(M.id):{};title=M.id?'Edit barang':'Barang baru';
       body=`<form data-form="item" class="fgrid">
         <label class="field">Kode<input name="code" required value="${esc(it.code||'SP-'+String(db.inventory.length+1).padStart(3,'0'))}"></label>
@@ -1199,6 +1215,7 @@ function modalView(){
         <label class="field">Harga satuan (Rp)<input name="price" type="number" min="0" step="any" value="${esc(it?it.price:'')}" placeholder="Kosongkan jika sama"></label>
         <label class="field">Supplier<input name="supplier" required placeholder="Nama toko atau supplier"></label>
         <label class="field">Tanggal<input name="date" type="date" value="${today()}" required></label>
+        <label class="field full">No. registrasi / batch (opsional)<input name="reg_code" placeholder="Contoh: A1-A2 (kosongkan untuk barang habis pakai)"></label>
         ${err}${acts('Simpan barang masuk')}</form>`;break}
     case 'out':{title='Barang keluar / pakai sparepart';
       body=`<form data-form="out" class="fgrid">
@@ -1206,8 +1223,10 @@ function modalView(){
         <label class="field">Jumlah<input name="qty" type="number" min="1" value="1" required></label>
         <label class="field">Tanggal<input name="date" type="date" value="${today()}" required></label>
         <label class="field full">Dipakai untuk motor<select name="motor_id"><option value="">Pemakaian umum (tanpa motor)</option>${opts(db.motors.filter(m=>m.status!=='terjual').map(m=>[m.id,`${m.code}, ${motorName(m)}`]),M.motor)}</select></label>
+        <label class="field">No. registrasi / batch (opsional)<input name="reg_code" placeholder="Contoh: A1"></label>
+        <label class="field">Harga satuan batch (Rp, opsional)<input name="price" type="number" min="0" step="any" placeholder="Kosongkan = harga default"></label>
         <label class="field full">Keterangan<input name="note" placeholder="Opsional"></label>
-        <p class="hint full">Nilai sparepart otomatis ditambahkan ke modal motor dan muncul di Asset Timeline.</p>
+        <p class="hint full">Nilai sparepart otomatis ditambahkan ke modal motor dan muncul di Asset Timeline. Isi harga batch jika unit yang dipakai berbeda harga.</p>
         ${err}${acts('Simpan barang keluar')}</form>`;break}
     case 'doc':{const d=M.id?db.documents.find(x=>x.id===M.id):{};title=M.id?'Edit dokumen':'Tambah dokumen';
       body=`<form data-form="doc" class="fgrid">
@@ -1263,15 +1282,20 @@ const FORMS={
     else{const m=opAddMotor(d,meName());commit('Motor dicatat sebagai baru masuk.','motor/'+m.id)}
   },
   status(d){opStatus(state.modal.id,d.status,d.note,meName(),d.date);commit('Status diperbarui.')},
-  cost(d){if(!(+d.amount>0))return modalError('Nominal harus lebih dari 0.');opCost(d,meName());commit('Biaya dicatat dan ditambahkan ke modal motor.')},
+  cost(d){if(!(+d.amount>0))return modalError('Nominal harus lebih dari 0.');
+    const id=state.modal.id;
+    if(id){const c=db.costs.find(x=>x.id===id);Object.assign(c,{motor_id:d.motor_id,category:d.category,item:(d.item||'').trim()||d.category,amount:+d.amount,date:d.date||c.date,note:d.note||''});
+      const a=db.activities.find(x=>x.ref===id);if(a)Object.assign(a,{motor_id:c.motor_id,title:`Biaya ${c.category.toLowerCase()}: ${c.item}`,detail:rp(c.amount)+(c.note?', '+c.note:''),date:c.date});
+      return commit('Biaya diperbarui.')}
+    opCost(d,meName());commit('Biaya dicatat dan ditambahkan ke modal motor.')},
   item(d){
     const M=state.modal;
     if(db.inventory.some(i=>i.code.toLowerCase()===d.code.trim().toLowerCase()&&i.id!==M.id))return modalError('Kode barang sudah dipakai.');
     if(M.id){const it=itemById(M.id);Object.assign(it,{code:d.code.trim(),name:d.name.trim(),unit:d.unit,price:+d.price||0,min:+d.min||0,location:d.location});commit('Barang disimpan.')}
     else{opItem(d,meName(),today());commit('Barang ditambahkan ke inventaris.')}
   },
-  in(d){const e=opIn(d.item_id,d.qty,d.price,d.supplier,d.date,meName());if(e)return modalError(e);commit('Stok bertambah.')},
-  out(d){const e=opOut(d.item_id,d.qty,d.motor_id||null,d.date,meName(),d.note);if(e)return modalError(e);const it=itemById(d.item_id);commit(stockLevel(it)==='bad'?`Tercatat. Stok ${it.name} kini di batas minimum.`:'Barang keluar dicatat.')},
+  in(d){const e=opIn(d.item_id,d.qty,d.price,d.supplier,d.date,meName(),d.note,d.reg_code);if(e)return modalError(e);commit('Stok bertambah.')},
+  out(d){const e=opOut(d.item_id,d.qty,d.motor_id||null,d.date,meName(),d.note,d.reg_code,d.price);if(e)return modalError(e);const it=itemById(d.item_id);commit(stockLevel(it)==='bad'?`Tercatat. Stok ${it.name} kini di batas minimum.`:'Barang keluar dicatat.')},
   doc(d){opDoc(Object.assign({},d,{id:state.modal.id,motor_id:state.modal.motor}),meName());commit('Dokumen disimpan.')},
   customer(d){opCustomer(d);commit('Customer ditambahkan.')},
   booking(d){
@@ -1293,6 +1317,11 @@ const FORMS={
     if(!d.motor_id){toast('Pilih motor yang diperiksa.');return}
     const items=readInspItems(f);
     const m=motorById(d.motor_id);
+    if(d.ins_id){const ins=db.inspections.find(x=>x.id===d.ins_id);const a=inspAct(ins);
+      Object.assign(ins,{items,notes:d.notes||'',date:d.date,inspector:d.inspector,score:calcScore(items)});
+      if(a)Object.assign(a,{ref:ins.id,status:'inspeksi',title:`Inspeksi selesai, Health Score ${ins.score}`,detail:inspDetail(items),date:ins.date});
+      m.health=lastScore(m.id);
+      return commit(`Inspeksi diperbarui. Health Score ${ins.score}.`,'motor/'+m.id+'/inspeksi')}
     if(m.status==='masuk')opStatus(m.id,'inspeksi','',meName(),d.date);
     const ins=opInspect(m.id,items,d.notes,meName(),d.date,d.inspector);
     if(d.to_repair&&['masuk','inspeksi'].includes(m.status)&&Object.values(items).some(v=>v!=='baik'))opStatus(m.id,'perbaikan','Tindak lanjut hasil inspeksi',meName(),d.date);
@@ -1322,6 +1351,17 @@ const ACTIONS={
   closeModal:()=>{state.modal=null;render()},
   closeModalBg:(el,e)=>{if(e.target===el){state.modal=null;render()}},
   delCost:el=>{const c=db.costs.find(x=>x.id===el.dataset.id);state.modal={type:'confirm',title:'Hapus biaya?',text:`${c.item} sebesar ${rp(c.amount)} akan dihapus dan modal motor berkurang. Catatan di timeline tetap disimpan.`,yes:'Hapus biaya',run:()=>{db.costs=db.costs.filter(x=>x.id!==c.id);log(c.motor_id,'biaya','Biaya dihapus: '+c.item,rp(c.amount),today(),meName());commit('Biaya dihapus.')}};render()},
+  delMotor:el=>{const m=motorById(el.dataset.id);state.modal={type:'confirm',title:'Hapus motor?',text:`${m.code} ${motorName(m)} (${m.plate||'tanpa nopol'}) beserta biaya, inspeksi, dokumen, dan timeline-nya akan dihapus permanen. Sparepart yang dipakai dikembalikan ke stok gudang. Gunakan ini untuk data yang salah input atau dobel.`,yes:'Hapus motor',run:()=>{
+    const id=m.id;
+    db.inv_tx.filter(t=>t.type==='out'&&t.motor_id===id).forEach(t=>{const it=itemById(t.item_id);if(it)it.stock+=+t.qty});
+    db.inv_tx=db.inv_tx.filter(t=>!(t.type==='out'&&t.motor_id===id));
+    ['costs','inspections','documents','activities','sales'].forEach(k=>db[k]=db[k].filter(x=>x.motor_id!==id));
+    db.motors=db.motors.filter(x=>x.id!==id);
+    commit('Motor dihapus.','motor')}};render()},
+  delInsp:el=>{const ins=db.inspections.find(x=>x.id===el.dataset.id);state.modal={type:'confirm',title:'Hapus inspeksi?',text:`Inspeksi tanggal ${fmtDate(ins.date)} (Health Score ${ins.score}) akan dihapus permanen. Health Score motor kembali ke inspeksi sebelumnya.`,yes:'Hapus inspeksi',run:()=>{
+    const a=inspAct(ins);db.activities=db.activities.filter(x=>x!==a);
+    db.inspections=db.inspections.filter(x=>x.id!==ins.id);motorById(ins.motor_id).health=lastScore(ins.motor_id);
+    commit('Inspeksi dihapus.')}};render()},
   delDoc:el=>{const d=db.documents.find(x=>x.id===el.dataset.id);state.modal={type:'confirm',title:'Hapus dokumen?',text:`Data ${d.type} untuk motor ini akan dihapus.`,yes:'Hapus dokumen',run:()=>{db.documents=db.documents.filter(x=>x.id!==d.id);commit('Dokumen dihapus.')}};render()},
   cancelSale:el=>{state.modal={type:'confirm',title:'Batalkan booking?',text:'Motor akan kembali berstatus Siap dijual.',yes:'Batalkan booking',run:()=>{opCancel(el.dataset.id,meName(),'Dibatalkan customer.');commit('Booking dibatalkan.')}};render()},
   paid:el=>{opPaid(el.dataset.id,meName());save();toast('Pembayaran ditandai lunas.');render()},

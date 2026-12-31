@@ -125,7 +125,8 @@ CREATE TABLE inventory_transactions (
   motor_id   INTEGER REFERENCES motors(id),
   note       VARCHAR(255),
   created_by INTEGER REFERENCES users(id),
-  created_at DATETIME
+  created_at DATETIME,
+  reg_code   TEXT
 );
 
 -- Pemakaian sparepart untuk motor tertentu (nilainya masuk modal motor)
@@ -161,7 +162,7 @@ CREATE TABLE customers (
   phone      VARCHAR(30),
   address    VARCHAR(200),
   created_at DATETIME,
-  email      VARCHAR(100)
+  email      TEXT
 );
 
 -- Booking & penjualan. payment_status: Booking | Lunas | Belum lunas | Batal
@@ -191,5 +192,6 @@ CREATE TABLE asset_activities (
   title         VARCHAR(200) NOT NULL,
   detail        TEXT,
   created_by    INTEGER REFERENCES users(id),
-  created_at    DATETIME
+  created_at    DATETIME,
+  ref_id        INTEGER
 );

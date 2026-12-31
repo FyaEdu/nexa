@@ -1,6 +1,6 @@
 # NEXA Backend
 
-REST API JSON untuk NEXA, dibangun dengan **CodeIgniter 3.1.13** dan **PHP 7.3**, database SQLite (`writable/nexa.db`).
+REST API JSON untuk NEXA, dibangun dengan **CodeIgniter 3.1.13** dan **PHP 7.3**, database SQLite (`writable/nexa.db`) atau Postgres kalau `DATABASE_URL` diisi (lihat `PANDUAN-DEPLOY.md`).
 
 Kode aplikasi ada di `application/`. Folder `system/` dan file `index.php` milik CodeIgniter 3 tidak disimpan di repo; keduanya dipasang otomatis oleh `setup.bat` / `setup.sh` (atau saat container Docker pertama kali start).
 

@@ -8,7 +8,7 @@ class Migration_Tambah_email_customer extends CI_Migration
 {
 	public function up()
 	{
-		$this->db->query('ALTER TABLE customers ADD COLUMN email VARCHAR(100)');
+		$this->db->query('ALTER TABLE customers ADD COLUMN email TEXT');
 	}
 
 	public function down()

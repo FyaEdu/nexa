@@ -14,6 +14,7 @@ const builtRoutes = [
   { path: '/kendaraan/:id(\\d+)/:tab?', name: 'kendaraan-detail', component: () => import('@/views/MotorDetailView.vue'), meta: { title: 'Detail kendaraan', roles: roles('kendaraan'), menu: 'kendaraan' } },
   { path: '/inspeksi', name: 'inspeksi', component: () => import('@/views/InspectionListView.vue'), meta: { title: 'Inspeksi', roles: roles('inspeksi') } },
   { path: '/inspeksi/baru/:motorId(\\d+)?', name: 'inspeksi-baru', component: () => import('@/views/InspectionFormView.vue'), meta: { title: 'Inspeksi baru', roles: roles('inspeksi'), menu: 'inspeksi' } },
+  { path: '/inspeksi/edit/:motorId(\\d+)/:inspectionId(\\d+)', name: 'inspeksi-edit', component: () => import('@/views/InspectionFormView.vue'), meta: { title: 'Edit inspeksi', roles: roles('inspeksi'), menu: 'inspeksi' } },
   { path: '/biaya', name: 'biaya', component: () => import('@/views/CostView.vue'), meta: { title: 'Biaya', roles: roles('biaya') } },
   { path: '/inventaris', name: 'inventaris', component: () => import('@/views/InventoryView.vue'), meta: { title: 'Inventaris & sparepart', roles: roles('inventaris') } },
   { path: '/penjualan', name: 'penjualan', component: () => import('@/views/SalesView.vue'), meta: { title: 'Penjualan', roles: roles('penjualan') } },

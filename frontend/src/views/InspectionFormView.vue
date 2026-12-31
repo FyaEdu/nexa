@@ -15,6 +15,7 @@ import LoadingBlock from '@/components/LoadingBlock.vue'
 const route = useRoute()
 const router = useRouter()
 const motors = ref(null)
+const editId = route.params.inspectionId // terisi di /inspeksi/edit/:motorId/:inspectionId
 const f = reactive({
   motor_id: route.params.motorId ? Number(route.params.motorId) : '',
   inspection_date: today(),
@@ -31,6 +32,14 @@ const backTo = computed(() => (route.params.motorId ? `/kendaraan/${route.params
 
 onMounted(async () => {
   try {
+    if (editId) {
+      const d = await api.get(`/motors/${route.params.motorId}`)
+      const ins = d.inspections.find((i) => Number(i.id) === Number(editId))
+      if (!ins) throw new Error('Inspeksi tidak ditemukan.')
+      Object.assign(f, { inspection_date: ins.inspection_date, inspector: ins.inspector, notes: ins.notes || '', items: { ...fullItems(), ...ins.items } })
+      motors.value = [d.motor]
+      return
+    }
     motors.value = (await api.get('/motors')).motors.filter((m) => !['booking', 'terjual'].includes(m.status))
   } catch (e) {
     error.value = e.message
@@ -44,8 +53,8 @@ async function submit() {
   errors.value = {}
   error.value = ''
   try {
-    const r = await api.post('/inspections', { ...f, motor_id: Number(f.motor_id) })
-    toast(`Inspeksi disimpan. Health Score ${r.score} (${r.label}). Status: ${statusLabel(r.motor_status)}.`)
+    const r = editId ? await api.put(`/inspections/${editId}`, f) : await api.post('/inspections', { ...f, motor_id: Number(f.motor_id) })
+    toast(editId ? `Inspeksi diperbarui. Health Score ${r.score} (${r.label}).` : `Inspeksi disimpan. Health Score ${r.score} (${r.label}). Status: ${statusLabel(r.motor_status)}.`)
     router.push(`/kendaraan/${f.motor_id}/inspeksi`)
   } catch (e) {
     ({ fields: errors.value, message: error.value } = formErrors(e))
@@ -58,12 +67,13 @@ async function submit() {
 <template>
   <div><router-link :to="backTo" class="btn btn-sm btn-link px-0 text-decoration-none"><i class="bi bi-chevron-left"></i> Kembali</router-link></div>
   <LoadingBlock v-if="!motors && !error" />
+  <div v-else-if="!motors" class="alert alert-danger">{{ error }}</div>
   <form v-else class="nx-insp" @submit.prevent="submit">
     <section class="card nx-card">
       <div class="card-body row g-3 border-bottom">
         <div class="col-12">
           <FormField label="Motor yang diperiksa" :error="errors.motor_id">
-            <select v-model="f.motor_id" class="form-select" required>
+            <select v-model="f.motor_id" class="form-select" :disabled="!!editId" required>
               <option value="" disabled>Pilih motor</option>
               <option v-for="m in motors" :key="m.id" :value="m.id">{{ m.code }}, {{ m.brand }} {{ m.model }} {{ m.year }}, {{ m.plate_number }} ({{ statusLabel(m.status) }})</option>
             </select>
@@ -98,12 +108,12 @@ async function submit() {
         <div class="mt-3"><GroupBars :items="f.items" /></div>
       </div>
       <div class="card-body border-top">
-        <label class="form-check mb-3">
+        <label v-if="!editId" class="form-check mb-3">
           <input v-model="f.to_repair" type="checkbox" class="form-check-input" />
           <span class="form-check-label small">Pindahkan status ke Dalam perbaikan jika ada temuan</span>
         </label>
         <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
-        <button class="btn btn-primary w-100" :disabled="saving"><i class="bi bi-check-lg me-1"></i>Simpan hasil inspeksi</button>
+        <button class="btn btn-primary w-100" :disabled="saving"><i class="bi bi-check-lg me-1"></i>{{ editId ? 'Simpan perubahan' : 'Simpan hasil inspeksi' }}</button>
       </div>
     </aside>
   </form>

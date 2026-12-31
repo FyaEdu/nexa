@@ -14,7 +14,7 @@ const motorId = ref('')
 const categoryId = ref('')
 const data = ref(null)
 const error = ref('')
-const showForm = ref(false)
+const form = ref(null) // { cost } saat form terbuka; cost null = catat baru
 
 async function load() {
   error.value = ''
@@ -43,7 +43,7 @@ async function remove(c) {
   try { await api.del(`/costs/${c.id}`); toast('Biaya dihapus.'); load() } catch (e) { toast(e.message) }
 }
 function saved() {
-  showForm.value = false
+  form.value = null
   load()
 }
 </script>
@@ -62,7 +62,7 @@ function saved() {
       <button class="nx-chip" :class="{ on: !categoryId }" @click="categoryId = ''">Semua kategori</button>
       <button v-for="c in meta.cost_categories" :key="c.id" class="nx-chip" :class="{ on: Number(categoryId) === Number(c.id) }" @click="categoryId = c.id">{{ c.name }}</button>
     </div>
-    <button v-if="can('cost.edit')" class="btn btn-primary" @click="showForm = true"><i class="bi bi-plus-lg me-1"></i>Catat biaya</button>
+    <button v-if="can('cost.edit')" class="btn btn-primary" @click="form = { cost: null }"><i class="bi bi-plus-lg me-1"></i>Catat biaya</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -80,7 +80,7 @@ function saved() {
             <td><div class="fw-semibold">{{ c.item }}</div><div v-if="c.note" class="small text-body-secondary">{{ c.note }}</div></td>
             <td class="text-body-secondary">{{ c.created_by_name }}</td>
             <td class="text-end text-nowrap">{{ rupiah(c.amount) }}</td>
-            <td v-if="can('cost.edit')" class="text-end"><button class="btn btn-sm btn-light" title="Hapus biaya" aria-label="Hapus biaya" @click="remove(c)"><i class="bi bi-trash"></i></button></td>
+            <td v-if="can('cost.edit')" class="text-end text-nowrap"><button class="btn btn-sm btn-light me-1" title="Edit biaya" aria-label="Edit biaya" @click="form = { cost: c }"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-light" title="Hapus biaya" aria-label="Hapus biaya" @click="remove(c)"><i class="bi bi-trash"></i></button></td>
           </tr>
         </tbody>
         <tfoot><tr><td colspan="5" class="fw-bold">Total</td><td class="text-end fw-bold text-nowrap">{{ rupiah(data.total) }}</td><td v-if="can('cost.edit')"></td></tr></tfoot>
@@ -88,5 +88,5 @@ function saved() {
     </div>
   </section>
 
-  <CostForm v-if="showForm" :motor-id="motorId ? Number(motorId) : null" @close="showForm = false" @saved="saved" />
+  <CostForm v-if="form" :cost="form.cost" :motor-id="motorId ? Number(motorId) : null" @close="form = null" @saved="saved" />
 </template>

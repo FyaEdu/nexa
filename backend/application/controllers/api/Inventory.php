@@ -125,7 +125,7 @@ class Inventory extends Api_Controller
 		$this->respond(array('transactions' => $this->inventory_model->transactions($item_id ?: NULL)));
 	}
 
-	/** Body: {item_id, qty, unit_price (opsional), supplier, trx_date, note} */
+	/** Body: {item_id, qty, unit_price (opsional), supplier, trx_date, note, reg_code} */
 	public function stock_in()
 	{
 		if ( ! $this->only('post') || ! $this->guard('inv.edit')) {
@@ -159,13 +159,13 @@ class Inventory extends Api_Controller
 		}
 
 		$this->db->trans_start();
-		$this->inventory_model->stock_in($item['id'], (int) $qty, (int) $price, $supp, $date, $this->user_id(), $this->str($in, 'note'));
+		$this->inventory_model->stock_in($item['id'], (int) $qty, (int) $price, $supp, $date, $this->user_id(), $this->str($in, 'note'), $this->str($in, 'reg_code'));
 		$this->db->trans_complete();
 
 		$this->respond($this->inventory_model->find($item['id']), 201);
 	}
 
-	/** Body: {item_id, qty, motor_id (boleh kosong), trx_date, note} */
+	/** Body: {item_id, qty, motor_id (boleh kosong), trx_date, note, reg_code, unit_price (harga batch, opsional)} */
 	public function stock_out()
 	{
 		if ( ! $this->only('post') || ! $this->guard('inv.edit')) {
@@ -178,6 +178,7 @@ class Inventory extends Api_Controller
 		$date     = $this->str($in, 'trx_date', date('Y-m-d'));
 		$motor_id = isset($in['motor_id']) && $in['motor_id'] !== '' && $in['motor_id'] !== NULL ? (int) $in['motor_id'] : NULL;
 		$motor    = $motor_id ? $this->motor_model->find($motor_id) : NULL;
+		$price    = isset($in['unit_price']) && $in['unit_price'] !== '' ? $in['unit_price'] : 0;
 
 		if ( ! $item) {
 			$errors['item_id'] = 'Pilih barang.';
@@ -186,6 +187,9 @@ class Inventory extends Api_Controller
 			$errors['qty'] = 'Jumlah harus angka bulat lebih dari 0.';
 		} elseif ($item && (int) $qty > $item['stock']) {
 			$errors['qty'] = 'Stok ' . $item['name'] . ' hanya ' . $item['stock'] . ' ' . $item['unit'] . '.';
+		}
+		if ( ! $this->valid_int($price, 0)) {
+			$errors['unit_price'] = 'Harga satuan batch harus angka.';
 		}
 		if ($motor_id && ! $motor) {
 			$errors['motor_id'] = 'Motor tidak ditemukan.';
@@ -199,14 +203,16 @@ class Inventory extends Api_Controller
 			return;
 		}
 
-		$qty  = (int) $qty;
-		$note = $this->str($in, 'note');
+		$qty      = (int) $qty;
+		$price    = (int) $price > 0 ? (int) $price : $item['unit_price'];
+		$note     = $this->str($in, 'note');
+		$reg_code = $this->str($in, 'reg_code');
 
 		$this->db->trans_start();
-		$trx = $this->inventory_model->stock_out($item['id'], $qty, $motor ? $motor['id'] : NULL, $date, $this->user_id(), $note);
+		$trx = $this->inventory_model->stock_out($item['id'], $qty, $motor ? $motor['id'] : NULL, $date, $this->user_id(), $note, $reg_code, $price);
 		if ($trx !== FALSE && $motor) {
-			$this->asset_activity_model->log($motor['id'], 'sparepart', 'Pakai ' . $item['name'] . ' x ' . $qty . ' ' . $item['unit'],
-				$this->rp($qty * $item['unit_price']) . ' diambil dari stok gudang' . ($note !== '' ? ', ' . $note : ''), $this->user_id(), $date);
+			$this->asset_activity_model->log($motor['id'], 'sparepart', 'Pakai ' . $item['name'] . ' x ' . $qty . ' ' . $item['unit'] . ($reg_code !== '' ? ' (' . $reg_code . ')' : ''),
+				$this->rp($qty * $price) . ' diambil dari stok gudang' . ($note !== '' ? ', ' . $note : ''), $this->user_id(), $date);
 		}
 		$this->db->trans_complete();
 

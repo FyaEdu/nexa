@@ -8,12 +8,13 @@ import { rupiah, today } from '@/utils/format'
 import BaseModal from '@/components/BaseModal.vue'
 import FormField from '@/components/FormField.vue'
 
-// Catat biaya. Kalau motorId diisi, motor sudah terpilih dan tidak bisa diganti.
-const props = defineProps({ motorId: { type: Number, default: null } })
+// Catat/edit biaya. Kalau motorId diisi, motor sudah terpilih dan tidak bisa diganti. Saat edit (cost diisi) motor bisa dipindah.
+const props = defineProps({ motorId: { type: Number, default: null }, cost: { type: Object, default: null } })
 const emit = defineEmits(['close', 'saved'])
 
 const motors = ref([])
-const f = reactive({ motor_id: props.motorId || '', category_id: '', item: '', amount: '', cost_date: today(), note: '' })
+const c = props.cost
+const f = reactive({ motor_id: c?.motor_id || props.motorId || '', category_id: c?.category_id || '', item: c?.item || '', amount: c?.amount ?? '', cost_date: c?.cost_date || today(), note: c?.note || '' })
 const errors = ref({})
 const error = ref('')
 const saving = ref(false)
@@ -26,7 +27,7 @@ onMounted(async () => {
   try {
     await loadMeta()
     if (!f.category_id && meta.cost_categories.length) f.category_id = meta.cost_categories[0].id
-    if (!props.motorId) motors.value = (await api.get('/motors')).motors
+    if (c || !props.motorId) motors.value = (await api.get('/motors')).motors
   } catch (e) {
     error.value = e.message
   }
@@ -37,8 +38,9 @@ async function submit() {
   errors.value = {}
   error.value = ''
   try {
-    const r = await api.post('/costs', { ...f, motor_id: Number(f.motor_id), category_id: Number(f.category_id), amount: Number(f.amount) })
-    toast(`Biaya ${rupiah(r.amount)} dicatat dan masuk ke modal motor.`)
+    const body = { ...f, motor_id: Number(f.motor_id), category_id: Number(f.category_id), amount: Number(f.amount) }
+    const r = c ? await api.put(`/costs/${c.id}`, body) : await api.post('/costs', body)
+    toast(c ? 'Biaya diperbarui.' : `Biaya ${rupiah(r.amount)} dicatat dan masuk ke modal motor.`)
     emit('saved', r)
   } catch (e) {
     ({ fields: errors.value, message: error.value } = formErrors(e))
@@ -49,9 +51,9 @@ async function submit() {
 </script>
 
 <template>
-  <BaseModal title="Catat biaya" @close="emit('close')">
+  <BaseModal :title="cost ? 'Edit biaya' : 'Catat biaya'" @close="emit('close')">
     <form class="row g-3" @submit.prevent="submit">
-      <div v-if="!motorId" class="col-12">
+      <div v-if="cost || !motorId" class="col-12">
         <FormField label="Motor" :error="errors.motor_id">
           <select v-model="f.motor_id" class="form-select" required>
             <option value="" disabled>Pilih motor</option>
@@ -79,7 +81,7 @@ async function submit() {
       <div v-if="error" class="col-12"><div class="alert alert-danger py-2 mb-0">{{ error }}</div></div>
       <div class="col-12 d-flex justify-content-end gap-2">
         <button type="button" class="btn btn-light" @click="emit('close')">Batal</button>
-        <button class="btn btn-primary" :disabled="saving">Simpan biaya</button>
+        <button class="btn btn-primary" :disabled="saving">{{ cost ? 'Simpan perubahan' : 'Simpan biaya' }}</button>
       </div>
     </form>
   </BaseModal>

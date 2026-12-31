@@ -10,18 +10,53 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Asset_activity_model extends CI_Model
 {
-	public function log($motor_id, $type, $title, $detail = '', $user_id = NULL, $date = NULL, $status = NULL)
+	public function log($motor_id, $type, $title, $detail = '', $user_id = NULL, $date = NULL, $status = NULL, $ref_id = NULL)
 	{
 		$this->db->insert('asset_activities', array(
 			'motor_id'      => (int) $motor_id,
 			'activity_date' => $date ? $date : date('Y-m-d'),
 			'type'          => $type,
 			'status'        => $status,
+			'ref_id'        => $ref_id,
 			'title'         => $title,
 			'detail'        => $detail,
 			'created_by'    => $user_id,
 			'created_at'    => date('Y-m-d H:i:s'),
 		));
+	}
+
+	/**
+	 * Aktivitas yang dibuat oleh satu data biaya/inspeksi.
+	 * Data lama belum punya ref_id: dicocokkan lewat motor + tanggal + judul.
+	 */
+	public function find_ref($type, $ref_id, $motor_id, $date, $title)
+	{
+		$row = $this->db->get_where('asset_activities', array('type' => $type, 'ref_id' => (int) $ref_id))->row_array();
+		if ( ! $row) {
+			$row = $this->db->limit(1)->get_where('asset_activities', array(
+				'type' => $type, 'ref_id' => NULL, 'motor_id' => (int) $motor_id, 'activity_date' => $date, 'title' => $title,
+			))->row_array();
+		}
+
+		return $row;
+	}
+
+	/** Perubahan terakhir ke status tertentu (di luar catatan motor masuk) */
+	public function last_status($motor_id, $status)
+	{
+		return $this->db->order_by('id', 'DESC')->limit(1)->get_where('asset_activities', array(
+			'motor_id' => (int) $motor_id, 'status' => $status, 'type !=' => 'masuk',
+		))->row_array();
+	}
+
+	public function update($id, $data)
+	{
+		$this->db->where('id', (int) $id)->update('asset_activities', $data);
+	}
+
+	public function delete($id)
+	{
+		$this->db->where('id', (int) $id)->delete('asset_activities');
 	}
 
 	/** Aktivitas terbaru lintas motor (untuk dashboard). */

@@ -54,6 +54,10 @@ class Api_Controller extends MY_Controller
 
 	protected function respond($data, $code = 200)
 	{
+		// Di production query yang gagal tidak menghentikan program, jadi jangan sampai dibalas "sukses"
+		if ($code < 400 && $this->db->trans_status() === FALSE) {
+			return $this->fail('Gagal menyimpan atau membaca data. Coba lagi.', 500);
+		}
 		$this->output
 			->set_status_header($code)
 			->set_content_type('application/json', 'utf-8')

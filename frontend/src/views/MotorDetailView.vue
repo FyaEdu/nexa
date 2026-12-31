@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
 import { can } from '@/stores/auth'
 import { confirmDialog, toast } from '@/utils/feedback'
@@ -25,9 +25,10 @@ import SaleCompleteForm from '@/components/forms/SaleCompleteForm.vue'
 import { cancelSale, markPaid } from '@/utils/sales'
 
 const route = useRoute()
+const router = useRouter()
 const data = ref(null)
 const error = ref('')
-const modal = ref(null) // { type: 'edit'|'status'|'doc'|'cost'|'part', doc? }
+const modal = ref(null) // { type: 'edit'|'status'|'doc'|'cost'|'part', doc?, cost? }
 
 const TABS = [
   { key: 'timeline', label: 'Asset timeline' },
@@ -63,6 +64,15 @@ async function deleteCost(c) {
   if (!(await confirmDialog({ title: 'Hapus biaya?', text: `${c.item} sebesar ${rupiah(c.amount)} akan dihapus dan modal motor berkurang. Catatan di timeline tetap ada.`, yes: 'Hapus biaya' }))) return
   try { await api.del(`/costs/${c.id}`); toast('Biaya dihapus.'); load() } catch (e) { toast(e.message) }
 }
+async function deleteMotor() {
+  const x = m.value
+  if (!(await confirmDialog({ title: 'Hapus motor?', text: `${x.code} ${x.brand} ${x.model} (${x.plate_number || 'tanpa nopol'}) beserta biaya, inspeksi, dokumen, dan timeline-nya akan dihapus permanen. Sparepart yang dipakai dikembalikan ke stok gudang. Gunakan ini untuk data yang salah input atau dobel.`, yes: 'Hapus motor' }))) return
+  try { await api.del(`/motors/${x.id}`); toast('Motor dihapus.'); router.push('/kendaraan') } catch (e) { toast(e.message) }
+}
+async function deleteInspection(i) {
+  if (!(await confirmDialog({ title: 'Hapus inspeksi?', text: `Inspeksi tanggal ${tanggal(i.inspection_date)} (Health Score ${i.score}) akan dihapus permanen. Health Score motor kembali ke inspeksi sebelumnya.`, yes: 'Hapus inspeksi' }))) return
+  try { await api.del(`/inspections/${i.id}`); toast('Inspeksi dihapus.'); load() } catch (e) { toast(e.message) }
+}
 async function deleteDoc(d) {
   if (!(await confirmDialog({ title: 'Hapus dokumen?', text: `Data ${d.doc_type} untuk motor ini akan dihapus.`, yes: 'Hapus dokumen' }))) return
   try { await api.del(`/documents/${d.id}`); toast('Dokumen dihapus.'); load() } catch (e) { toast(e.message) }
@@ -89,6 +99,7 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
         <router-link v-if="can('inspect') && !['booking', 'terjual'].includes(m.status)" :to="`/inspeksi/baru/${m.id}`" class="btn btn-light border"><i class="bi bi-clipboard-check me-1"></i>Inspeksi baru</router-link>
         <button v-if="can('motor.status') && !['booking', 'terjual'].includes(m.status)" class="btn btn-light border" @click="modal = { type: 'status' }"><i class="bi bi-flag me-1"></i>Ubah status</button>
         <button v-if="can('motor.edit')" class="btn btn-light border" @click="modal = { type: 'edit' }"><i class="bi bi-pencil me-1"></i>Edit data</button>
+        <button v-if="can('motor.edit') && !data.sale" class="btn btn-outline-danger" @click="deleteMotor"><i class="bi bi-trash me-1"></i>Hapus motor</button>
       </div>
     </div>
 
@@ -171,6 +182,10 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
                 </div>
               </div>
               <p v-if="ins.notes" class="mt-3 mb-0"><b>Catatan:</b> {{ ins.notes }}</p>
+              <div v-if="can('inspect')" class="d-flex justify-content-end gap-2 mt-3">
+                <button class="btn btn-outline-danger" @click="deleteInspection(ins)"><i class="bi bi-trash me-1"></i>Hapus inspeksi</button>
+                <router-link :to="`/inspeksi/edit/${m.id}/${ins.id}`" class="btn btn-light border"><i class="bi bi-pencil me-1"></i>Edit inspeksi</router-link>
+              </div>
             </div>
           </details>
         </template>
@@ -191,7 +206,7 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
                   <td class="text-nowrap">{{ tanggal(c.cost_date) }}</td><td>{{ c.category_name }}</td>
                   <td><div class="fw-semibold">{{ c.item }}</div><div v-if="c.note" class="small text-body-secondary">{{ c.note }}</div></td>
                   <td class="text-body-secondary">{{ c.created_by_name }}</td><td class="text-end text-nowrap">{{ rupiah(c.amount) }}</td>
-                  <td v-if="can('cost.edit')" class="text-end"><button class="btn btn-sm btn-light" title="Hapus biaya" aria-label="Hapus biaya" @click="deleteCost(c)"><i class="bi bi-trash"></i></button></td>
+                  <td v-if="can('cost.edit')" class="text-end text-nowrap"><button class="btn btn-sm btn-light me-1" title="Edit biaya" aria-label="Edit biaya" @click="modal = { type: 'cost', cost: c }"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-light" title="Hapus biaya" aria-label="Hapus biaya" @click="deleteCost(c)"><i class="bi bi-trash"></i></button></td>
                 </tr>
               </tbody>
             </table>
@@ -211,7 +226,7 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
               <tbody>
                 <tr v-for="p in data.parts" :key="p.id">
                   <td class="text-nowrap">{{ tanggal(p.usage_date) }}</td>
-                  <td><div class="fw-semibold">{{ p.item_name }}</div><div class="small text-body-secondary">{{ p.item_code }}<template v-if="p.note">, {{ p.note }}</template></div></td>
+                  <td><div class="fw-semibold">{{ p.item_name }}</div><div class="small text-body-secondary">{{ p.item_code }}<template v-if="p.reg_code"> · Reg: {{ p.reg_code }}</template><template v-if="p.note">, {{ p.note }}</template></div></td>
                   <td class="text-end">{{ p.qty }} {{ p.unit }}</td><td class="text-end text-nowrap">{{ rupiah(p.unit_price) }}</td>
                   <td class="text-end text-nowrap">{{ rupiah(p.total) }}</td><td class="text-body-secondary">{{ p.created_by_name || '–' }}</td>
                 </tr>
@@ -277,7 +292,7 @@ const resultLabel = (g, v) => (g.labels || RESULT_LABELS)[v]
     <MotorForm v-if="modal?.type === 'edit'" :motor="m" @close="modal = null" @saved="done" />
     <StatusForm v-if="modal?.type === 'status'" :motor="m" @close="modal = null" @saved="done" />
     <DocumentForm v-if="modal?.type === 'doc'" :motor-id="m.id" :doc="modal.doc" @close="modal = null" @saved="done" />
-    <CostForm v-if="modal?.type === 'cost'" :motor-id="m.id" @close="modal = null" @saved="done" />
+    <CostForm v-if="modal?.type === 'cost'" :cost="modal.cost" :motor-id="m.id" @close="modal = null" @saved="done" />
     <StockOutForm v-if="modal?.type === 'part'" :motor-id="m.id" @close="modal = null" @saved="done" />
     <SaleForm v-if="modal?.type === 'sale'" :motor="m" @close="modal = null" @saved="done" />
     <SaleCompleteForm v-if="modal?.type === 'complete'" :sale="data.sale" @close="modal = null" @saved="done" />

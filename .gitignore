@@ -9,3 +9,6 @@ backend/application/logs/*
 backend/application/cache/*
 !backend/application/logs/index.html
 !backend/application/cache/index.html
+# rahasia (DATABASE_URL dll.)
+.env*
+.vercel

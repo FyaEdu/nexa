@@ -1,0 +1,26 @@
+# Image online NEXA (Vercel): satu container berisi frontend Vue (hasil build) + backend CodeIgniter 3.
+# Database di luar container (Supabase), lihat PANDUAN-DEPLOY.md. Untuk pengembangan lokal tetap pakai docker-compose.yml.
+FROM node:20-alpine AS frontend
+WORKDIR /src
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM php:7.3-fpm-alpine
+RUN apk add --no-cache libzip-dev zlib-dev libpng-dev libjpeg-turbo-dev freetype-dev postgresql-dev \
+ && docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/ --with-png-dir=/usr/include/ \
+ && docker-php-ext-configure zip --with-libzip \
+ && docker-php-ext-install -j"$(nproc)" gd zip pdo_pgsql
+COPY --from=composer:2.2 /usr/bin/composer /usr/bin/composer
+COPY --from=caddy:2-alpine /usr/bin/caddy /usr/bin/caddy
+
+WORKDIR /app/backend
+COPY backend/ ./
+RUN composer install --no-dev --no-interaction --no-progress --optimize-autoloader
+COPY --from=frontend /src/dist /app/public
+COPY docker/vercel/Caddyfile /etc/caddy/Caddyfile
+COPY docker/vercel/php.ini /usr/local/etc/php/conf.d/nexa.ini
+
+# php-fpm di latar belakang, Caddy sebagai proses utama (port dari $PORT, bawaan 80)
+CMD ["sh", "-c", "php-fpm -D && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { api, formErrors } from '@/api'
 import { toast } from '@/utils/feedback'
 import { MANUAL_STATUSES, statusLabel } from '@/utils/constants'
@@ -10,9 +10,8 @@ import FormField from '@/components/FormField.vue'
 const props = defineProps({ motor: { type: Object, required: true } })
 const emit = defineEmits(['close', 'saved'])
 
-const choices = computed(() => MANUAL_STATUSES.filter((s) => s !== props.motor.status))
 const next = MANUAL_STATUSES[MANUAL_STATUSES.indexOf(props.motor.status) + 1]
-const f = reactive({ status: next || choices.value[0], date: today(), note: '' })
+const f = reactive({ status: next || props.motor.status, date: today(), note: '' })
 const errors = ref({})
 const error = ref('')
 const saving = ref(false)
@@ -23,7 +22,7 @@ async function submit() {
   error.value = ''
   try {
     const r = await api.post(`/motors/${props.motor.id}/status`, f)
-    toast(`Status diubah menjadi ${statusLabel(r.status)}.`)
+    toast(r.status === props.motor.status ? 'Tanggal dan keterangan status diperbarui.' : `Status diubah menjadi ${statusLabel(r.status)}.`)
     emit('saved', r)
   } catch (e) {
     ({ fields: errors.value, message: error.value } = formErrors(e))
@@ -37,12 +36,13 @@ async function submit() {
   <BaseModal title="Ubah status motor" @close="emit('close')">
     <form class="row g-3" @submit.prevent="submit">
       <p class="col-12 text-body-secondary mb-0">
-        Sekarang: <b>{{ statusLabel(motor.status) }}</b>. Status Booking dan Terjual diatur lewat menu Penjualan (Tahap 5).
+        Sekarang: <b>{{ statusLabel(motor.status) }}</b>. Status Booking dan Terjual diatur lewat menu Penjualan.
+        Pilih status yang sama untuk memperbaiki tanggal atau keterangannya.
       </p>
       <div class="col-sm-6">
         <FormField label="Status baru" :error="errors.status">
           <select v-model="f.status" class="form-select">
-            <option v-for="s in choices" :key="s" :value="s">{{ statusLabel(s) }}</option>
+            <option v-for="s in MANUAL_STATUSES" :key="s" :value="s">{{ statusLabel(s) }}</option>
           </select>
         </FormField>
       </div>

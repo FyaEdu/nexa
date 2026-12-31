@@ -22,6 +22,7 @@ $route['api/motors']['get']                  = 'api/motors/index';
 $route['api/motors']['post']                 = 'api/motors/create';
 $route['api/motors/(:num)']['get']           = 'api/motors/show/$1';
 $route['api/motors/(:num)']['put']           = 'api/motors/update/$1';
+$route['api/motors/(:num)']['delete']        = 'api/motors/delete/$1';
 $route['api/motors/(:num)/status']['post']   = 'api/motors/change_status/$1';
 $route['api/motors/(:num)/documents']['post'] = 'api/documents/create/$1';
 $route['api/documents/(:num)']['put']        = 'api/documents/update/$1';
@@ -30,8 +31,11 @@ $route['api/documents/(:num)']['delete']     = 'api/documents/delete/$1';
 // ---- Tahap 3: inspeksi, Health Score, biaya (SUDAH) ----
 $route['api/inspections']['get']    = 'api/inspections/index';
 $route['api/inspections']['post']   = 'api/inspections/create';
+$route['api/inspections/(:num)']['put']    = 'api/inspections/update/$1';
+$route['api/inspections/(:num)']['delete'] = 'api/inspections/delete/$1';
 $route['api/costs']['get']          = 'api/costs/index';
 $route['api/costs']['post']         = 'api/costs/create';
+$route['api/costs/(:num)']['put']    = 'api/costs/update/$1';
 $route['api/costs/(:num)']['delete'] = 'api/costs/delete/$1';
 
 // ---- Tahap 4: inventaris & sparepart (SUDAH) ----

@@ -165,7 +165,8 @@ File yang dibuat:
 | POST | `/api/motors` | motor.edit | Wajib: brand, model, year, plate_number, purchase_date, purchase_price. Kode dibuat otomatis (`NX-008`, dst.). Status awal `masuk`. Catat aktivitas `masuk`. |
 | GET | `/api/motors/{id}` | motor.view | Satu motor lengkap: data motor, `summary` (harga beli, biaya per kategori, total sparepart, total modal, harga jual/target, laba), `activities` (urut tanggal naik), `documents`. Tahap 3–5 menambahkan `inspections`, `costs`, `parts`, `sale`. |
 | PUT | `/api/motors/{id}` | motor.edit | Edit identitas dan harga. Status tidak diubah di sini. |
-| POST | `/api/motors/{id}/status` | motor.status | Body `{status, date, note}`. Hanya boleh ke `masuk`, `inspeksi`, `perbaikan`, `siap`. Status `booking` dan `terjual` hanya lewat penjualan (Tahap 5). Catat aktivitas `status` dengan isian `status`. |
+| DELETE | `/api/motors/{id}` | motor.edit | Hapus motor salah input beserta semua datanya; sparepart kembali ke stok. Ditolak kalau ada booking/penjualan aktif. |
+| POST | `/api/motors/{id}/status` | motor.status | Body `{status, date, note}`. Hanya boleh ke `masuk`, `inspeksi`, `perbaikan`, `siap`. Status `booking` dan `terjual` hanya lewat penjualan (Tahap 5). Catat aktivitas `status` dengan isian `status`. Kalau status sama dengan sekarang, tanggal dan keterangan perubahan terakhir diperbaiki. |
 | POST | `/api/motors/{id}/documents` | doc.edit | Body `{doc_type, doc_number, status, expiry_date, note}`. Nilai `status`: Lengkap, Dalam proses, atau Tidak ada. Catat aktivitas `dokumen`. |
 | PUT | `/api/documents/{id}` | doc.edit | Edit dokumen. Catat aktivitas `dokumen`. |
 | DELETE | `/api/documents/{id}` | doc.edit | Hapus dokumen. |
@@ -234,8 +235,11 @@ File yang dibuat:
 | --- | --- | --- | --- |
 | GET | `/api/inspections` | inspect | Riwayat inspeksi semua motor + daftar motor yang menunggu inspeksi (status masuk/inspeksi dan belum pernah diinspeksi). |
 | POST | `/api/inspections` | inspect | Lihat rincian proses di bawah tabel. |
+| PUT | `/api/inspections/{id}` | inspect | Edit inspeksi. Skor motor dan timeline ikut diperbarui. |
+| DELETE | `/api/inspections/{id}` | inspect | Hapus inspeksi. Skor motor kembali ke inspeksi sebelumnya. |
 | GET | `/api/costs?motor_id=&category_id=` | cost.view | Daftar biaya + total per kategori. |
 | POST | `/api/costs` | cost.edit | Body `{motor_id, category_id, item, amount, cost_date, note}`. `amount` harus lebih dari 0. Catat aktivitas `biaya`. |
+| PUT | `/api/costs/{id}` | cost.edit | Edit biaya, body sama dengan POST. Catatan di timeline ikut diperbarui. |
 | DELETE | `/api/costs/{id}` | cost.edit | Hapus biaya. Catat aktivitas "Biaya dihapus" supaya jejaknya tetap ada. |
 
 Proses `POST /api/inspections`:
@@ -324,8 +328,8 @@ File yang dibuat:
 | POST | `/api/inventory` | inv.edit | Barang baru. Kode harus unik. Kalau stok awal diisi, catat sebagai transaksi `in` "Stok awal". |
 | PUT | `/api/inventory/{id}` | inv.edit | Edit nama, satuan, harga, minimum, dan lokasi. Stok tidak diubah di sini. |
 | GET | `/api/inventory/transactions` | inv.view | Kartu stok, berisi nama barang dan motor terkait. |
-| POST | `/api/inventory/in` | inv.edit | Body `{item_id, qty, unit_price, supplier, trx_date}`. |
-| POST | `/api/inventory/out` | inv.edit | Body `{item_id, qty, motor_id (boleh kosong), trx_date, note}`. |
+| POST | `/api/inventory/in` | inv.edit | Body `{item_id, qty, unit_price, supplier, trx_date, reg_code (opsional)}`. |
+| POST | `/api/inventory/out` | inv.edit | Body `{item_id, qty, motor_id (boleh kosong), trx_date, note, reg_code (opsional), unit_price (harga batch, opsional)}`. |
 
 Detail motor ditambah bagian `parts` (sparepart yang dipakai).
 
@@ -538,3 +542,4 @@ Isi tabel ini setiap kali sebuah tahap selesai di-merge. Tuliskan juga hal yang 
 | 4 | (kode ditulis 26 Okt 2026) | (draf awal, perlu review tim) | Lihat tabel uji Tahap 4 | Isi setelah diuji. Barang keluar dicek ulang di database supaya stok tidak bisa minus. |
 | 5 | 27 Nov 2026 | Alifya (draf, perlu review tim) | Uji 1–10 lolos (API + tampilan, PHP 7.3) | Notifikasi dibuat di `Notification_model` (dipakai `/api/notifications` dan dashboard). Transaksi Lunas menyimpan `dp` = harga. Pengguna yang dinonaktifkan langsung keluar (tokennya dihapus). Sisa: UAT, user manual, berita acara. |
 | 5 (revisi) | 4 Des 2026 | Alifya | Uji API rentang tanggal + email customer lolos (PHP 7.3) | Masukan Bu Yosi (meet 3 Des): semua laporan pakai rentang tanggal dari–sampai, customer punya email (penawaran/promosi/kartu garansi). Migration baru `20261204000001_tambah_email_customer`: jalankan `php index.php tools migrate`. Akmal mulai input data riil. |
+| 5 (revisi 2) | 31 Des 2026 | Alifya | Uji API 22 kasus + tampilan lolos (PHP 7.3) | Disamakan dengan prototype terbaru: edit biaya, edit/hapus inspeksi, hapus motor, koreksi tanggal status, no. registrasi & harga batch sparepart. Migration baru `20261231000001`: jalankan `php index.php tools migrate`. |

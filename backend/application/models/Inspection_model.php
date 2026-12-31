@@ -59,4 +59,32 @@ class Inspection_model extends CI_Model
 
 		return $id;
 	}
+
+	public function find($id)
+	{
+		return $this->db->get_where('inspections', array('id' => (int) $id))->row_array();
+	}
+
+	public function update($id, $data, $item_rows)
+	{
+		$this->db->where('id', (int) $id)->update('inspections', $data);
+		$this->db->where('inspection_id', (int) $id)->delete('inspection_items');
+		$this->db->insert_batch('inspection_items', $item_rows);
+	}
+
+	public function delete($id)
+	{
+		$this->db->where('inspection_id', (int) $id)->delete('inspection_items');
+		$this->db->where('id', (int) $id)->delete('inspections');
+	}
+
+	/** Skor inspeksi bertanggal terbaru, NULL kalau belum pernah diinspeksi */
+	public function last_score($motor_id)
+	{
+		$row = $this->db->select('score')->where('motor_id', (int) $motor_id)
+			->order_by('inspection_date', 'DESC')->order_by('id', 'DESC')->limit(1)
+			->get('inspections')->row_array();
+
+		return $row ? (int) $row['score'] : NULL;
+	}
 }

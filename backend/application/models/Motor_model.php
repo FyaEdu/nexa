@@ -66,7 +66,7 @@ class Motor_model extends CI_Model
 		}
 		if ($q !== '') {
 			$sql .= " AND LOWER(m.code || ' ' || m.brand || ' ' || m.model || ' ' || COALESCE(m.plate_number, '')
-				|| ' ' || COALESCE(m.year, '') || ' ' || COALESCE(m.color, '')) LIKE ?";
+				|| ' ' || COALESCE(CAST(m.year AS TEXT), '') || ' ' || COALESCE(m.color, '')) LIKE ?";
 			$bind[] = '%' . strtolower($q) . '%';
 		}
 		$sql .= " ORDER BY CASE m.status WHEN 'masuk' THEN 0 WHEN 'inspeksi' THEN 1 WHEN 'perbaikan' THEN 2
@@ -176,5 +176,20 @@ class Motor_model extends CI_Model
 	{
 		$data['updated_at'] = date('Y-m-d H:i:s');
 		$this->db->where('id', (int) $id)->update('motors', $data);
+	}
+
+	/** Hapus motor beserta semua datanya. Sparepart yang dipakai dikembalikan ke stok gudang. */
+	public function delete($id)
+	{
+		$id = (int) $id;
+		foreach ($this->db->get_where('inventory_transactions', array('motor_id' => $id, 'type' => 'out'))->result_array() as $t) {
+			$this->db->set('stock', 'stock + ' . (int) $t['qty'], FALSE)->where('id', (int) $t['item_id'])->update('inventory_items');
+		}
+		// dihapus satu per satu: foreign key (ON DELETE CASCADE) tidak aktif di SQLite bawaan
+		$this->db->query('DELETE FROM inspection_items WHERE inspection_id IN (SELECT id FROM inspections WHERE motor_id = ?)', array($id));
+		foreach (array('sparepart_usage', 'inventory_transactions', 'inspections', 'motor_costs', 'vehicle_documents', 'sales', 'asset_activities') as $table) {
+			$this->db->where('motor_id', $id)->delete($table);
+		}
+		$this->db->where('id', $id)->delete('motors');
 	}
 }

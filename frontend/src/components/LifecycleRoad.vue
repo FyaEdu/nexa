@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import { STATUSES } from '@/utils/constants'
 import { tanggal } from '@/utils/format'
 
-// Jalur 6 status lifecycle. Tanggal diambil dari aktivitas pertama yang berisi status tersebut.
+// Jalur 6 status lifecycle. Tanggal diambil dari perubahan terakhir ke status tersebut.
 const props = defineProps({ status: { type: String, required: true }, activities: { type: Array, default: () => [] } })
 const steps = computed(() => {
   const ci = STATUSES.findIndex((s) => s.key === props.status)
   const reached = {}
-  props.activities.forEach((a) => { if (a.status && !reached[a.status]) reached[a.status] = a.activity_date })
+  props.activities.slice().sort((a, b) => a.id - b.id).forEach((a) => { if (a.status) reached[a.status] = a.activity_date })
   return STATUSES.map((s, i) => ({ ...s, cls: i < ci ? 'done' : i === ci ? 'cur' : 'todo', date: i <= ci ? reached[s.key] : null }))
 })
 </script>

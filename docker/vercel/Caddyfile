@@ -1,0 +1,31 @@
+{
+	auto_https off
+	admin off
+	persist_config off
+}
+
+:{$PORT:80} {
+	encode gzip
+
+	# Semua /api ke CodeIgniter. File di folder backend tidak pernah dilayani langsung.
+	handle /api/* {
+		root * /app/backend
+		rewrite * /index.php
+		reverse_proxy 127.0.0.1:9000 {
+			transport fastcgi {
+				split .php
+				env CI_ENV production
+			}
+		}
+	}
+
+	# Frontend Vue. Alamat seperti /kendaraan/1 jatuh ke index.html (Vue Router).
+	handle {
+		root * /app/public
+		@aset path /assets/*
+		header @aset Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

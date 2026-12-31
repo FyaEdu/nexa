@@ -6,7 +6,8 @@ Aplikasi web manajemen aset untuk usaha jual beli dan restorasi motor. Proyek Ko
 | --- | --- |
 | Frontend | Vue.js 3 (Vite), Vue Router, Bootstrap 5, Bootstrap Icons |
 | Backend | PHP 7.3, CodeIgniter 3.1.13 (REST API JSON) |
-| Database | SQLite (satu file `backend/writable/nexa.db`) |
+| Database | SQLite (lokal, satu file `backend/writable/nexa.db`), Postgres/Supabase (online) |
+| Hosting | Vercel (satu container), lihat [`PANDUAN-DEPLOY.md`](PANDUAN-DEPLOY.md) |
 | Pelaporan (Tahap 5) | PhpSpreadsheet (Excel), Dompdf (PDF) |
 | Lingkungan opsional | Docker + Docker Compose (PHP 8.2, Node 20) |
 
@@ -136,6 +137,8 @@ Untuk melihat isi database secara langsung, buka `backend/writable/nexa.db` deng
 ```
 nexa/
 ├── PANDUAN-TAHAP.md          panduan pengerjaan 5 tahap + serah terima
+├── PANDUAN-DEPLOY.md         deploy ke Vercel + Supabase
+├── Dockerfile.vercel         image online (konfigurasi di docker/vercel/)
 ├── setup.bat / setup.sh      instalasi otomatis
 ├── start.bat / start.sh      menjalankan backend + frontend
 ├── docker-compose.yml        menjalankan semuanya lewat Docker

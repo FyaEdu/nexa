@@ -8,6 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * POST /api/motors                 tambah motor masuk
  * GET  /api/motors/{id}            detail lengkap
  * PUT  /api/motors/{id}            edit identitas & harga
+ * DELETE /api/motors/{id}          hapus motor salah input (ditolak kalau ada penjualan aktif)
  * POST /api/motors/{id}/status     ubah status (masuk/inspeksi/perbaikan/siap)
  */
 class Motors extends Api_Controller
@@ -170,6 +171,30 @@ class Motors extends Api_Controller
 		$this->respond($this->motor_model->find($motor['id']));
 	}
 
+	public function delete($id)
+	{
+		if ( ! $this->only('delete') || ! $this->guard('motor.edit')) {
+			return;
+		}
+		$motor = $this->motor_or_404($id);
+		if ( ! $motor) {
+			return;
+		}
+		if ($this->motor_model->sale_for($motor['id'])) {
+			return $this->fail('Motor punya booking/penjualan aktif, jadi tidak bisa dihapus.', 422);
+		}
+
+		$this->db->trans_start();
+		$this->motor_model->delete($motor['id']);
+		$this->db->trans_complete();
+		if ($this->db->trans_status() === FALSE) {
+			return $this->fail('Gagal menghapus motor.', 500);
+		}
+
+		$this->respond(array('message' => 'Motor dihapus.'));
+	}
+
+	/** Status sama dengan sekarang = perbaiki tanggal & keterangan perubahan status terakhir */
 	public function change_status($id)
 	{
 		if ( ! $this->only('post') || ! $this->guard('motor.status')) {
@@ -190,8 +215,6 @@ class Motors extends Api_Controller
 		$errors = array();
 		if ( ! in_array($status, $this->manual_statuses, TRUE)) {
 			$errors['status'] = 'Pilih status: Baru masuk, Sedang diperiksa, Dalam perbaikan, atau Siap dijual.';
-		} elseif ($status === $motor['status']) {
-			$errors['status'] = 'Motor sudah berstatus ' . $this->status_label($status) . '.';
 		}
 		if ( ! $this->valid_date($date)) {
 			$errors['date'] = 'Tanggal tidak valid.';
@@ -201,8 +224,13 @@ class Motors extends Api_Controller
 		}
 
 		$this->db->trans_start();
-		$this->motor_model->update($motor['id'], array('status' => $status));
-		$this->asset_activity_model->log($motor['id'], 'status', 'Status: ' . $this->status_label($status), $note, $this->user_id(), $date, $status);
+		$last = $status === $motor['status'] ? $this->asset_activity_model->last_status($motor['id'], $status) : NULL;
+		if ($last) {
+			$this->asset_activity_model->update($last['id'], array('activity_date' => $date) + ($note !== '' ? array('detail' => $note) : array()));
+		} else {
+			$this->motor_model->update($motor['id'], array('status' => $status));
+			$this->asset_activity_model->log($motor['id'], 'status', 'Status: ' . $this->status_label($status), $note, $this->user_id(), $date, $status);
+		}
 		$this->db->trans_complete();
 
 		$this->respond($this->motor_model->find($motor['id']));

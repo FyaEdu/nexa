@@ -1,5 +1,13 @@
+.git
+.claude
+**/.env*
 frontend/node_modules
+frontend/dist
 backend/vendor
 backend/writable/*.db
+backend/application/logs/*.php
+tools
+referensi
+database
 _ci3
 *.zip

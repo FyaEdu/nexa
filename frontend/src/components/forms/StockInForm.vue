@@ -10,7 +10,7 @@ const props = defineProps({ itemId: { type: Number, default: null } })
 const emit = defineEmits(['close', 'saved'])
 
 const items = ref([])
-const f = reactive({ item_id: props.itemId || '', qty: '', unit_price: '', supplier: '', trx_date: today(), note: '' })
+const f = reactive({ item_id: props.itemId || '', qty: '', unit_price: '', supplier: '', trx_date: today(), note: '', reg_code: '' })
 const errors = ref({})
 const error = ref('')
 const saving = ref(false)
@@ -56,6 +56,7 @@ async function submit() {
       <div class="col-sm-6"><FormField label="Harga satuan (Rp)" :error="errors.unit_price" hint="Harga barang ikut diperbarui"><input v-model="f.unit_price" type="number" min="0" class="form-control" /></FormField></div>
       <div class="col-sm-6"><FormField label="Supplier" :error="errors.supplier"><input v-model="f.supplier" class="form-control" placeholder="Nama toko/supplier" required /></FormField></div>
       <div class="col-sm-6"><FormField label="Tanggal" :error="errors.trx_date"><input v-model="f.trx_date" type="date" class="form-control" required /></FormField></div>
+      <div class="col-12"><FormField label="No. registrasi / batch (opsional)" :error="errors.reg_code"><input v-model="f.reg_code" class="form-control" maxlength="60" placeholder="Contoh: A1-A2 (kosongkan untuk barang habis pakai)" /></FormField></div>
       <div v-if="error" class="col-12"><div class="alert alert-danger py-2 mb-0">{{ error }}</div></div>
       <div class="col-12 d-flex justify-content-end gap-2">
         <button type="button" class="btn btn-light" @click="emit('close')">Batal</button>

@@ -111,7 +111,7 @@ function saved() {
         <tbody>
           <tr v-for="t in trx" :key="t.id">
             <td class="text-nowrap">{{ tanggal(t.trx_date) }}</td>
-            <td><div class="fw-semibold">{{ t.item_name }}</div><div class="small text-body-secondary">{{ t.item_code }}</div></td>
+            <td><div class="fw-semibold">{{ t.item_name }}</div><div class="small text-body-secondary">{{ t.item_code }}<template v-if="t.reg_code"> · Reg: {{ t.reg_code }}</template></div></td>
             <td><span class="nx-pill" :class="t.type === 'in' ? 'tone-good' : 'tone-warn'">{{ t.type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
             <td class="text-end text-nowrap">{{ t.type === 'in' ? '+' : '−' }}{{ t.qty }} {{ t.unit }}</td>
             <td>

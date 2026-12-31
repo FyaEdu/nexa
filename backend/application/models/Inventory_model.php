@@ -87,7 +87,7 @@ class Inventory_model extends CI_Model
 	}
 
 	/** Barang masuk: tambah stok + catat kartu stok. Harga satuan diperbarui kalau diisi. */
-	public function stock_in($item_id, $qty, $price, $supplier, $date, $user_id, $note = '')
+	public function stock_in($item_id, $qty, $price, $supplier, $date, $user_id, $note = '', $reg_code = '')
 	{
 		$item = $this->find($item_id);
 		$set  = array('updated_at' => date('Y-m-d H:i:s'));
@@ -105,6 +105,7 @@ class Inventory_model extends CI_Model
 			'supplier'   => $supplier,
 			'motor_id'   => NULL,
 			'note'       => $note,
+			'reg_code'   => $reg_code,
 			'created_by' => $user_id,
 			'created_at' => date('Y-m-d H:i:s'),
 		));
@@ -114,11 +115,13 @@ class Inventory_model extends CI_Model
 
 	/**
 	 * Barang keluar: kurangi stok + catat kartu stok. Kalau untuk motor, catat juga sparepart_usage.
+	 * $price > 0 = harga batch yang dipakai, selain itu harga barang.
 	 * Mengembalikan FALSE kalau stok tidak cukup (tidak ada yang diubah).
 	 */
-	public function stock_out($item_id, $qty, $motor_id, $date, $user_id, $note = '')
+	public function stock_out($item_id, $qty, $motor_id, $date, $user_id, $note = '', $reg_code = '', $price = 0)
 	{
-		$item = $this->find($item_id);
+		$item  = $this->find($item_id);
+		$price = $price > 0 ? (int) $price : $item['unit_price'];
 		$this->db->set('stock', 'stock - ' . (int) $qty, FALSE)
 			->where('id', (int) $item_id)
 			->where('stock >=', (int) $qty)
@@ -132,11 +135,12 @@ class Inventory_model extends CI_Model
 			'item_id'    => (int) $item_id,
 			'type'       => 'out',
 			'qty'        => (int) $qty,
-			'unit_price' => $item['unit_price'],
+			'unit_price' => $price,
 			'trx_date'   => $date,
 			'supplier'   => NULL,
 			'motor_id'   => $motor_id ? (int) $motor_id : NULL,
 			'note'       => $note,
+			'reg_code'   => $reg_code,
 			'created_by' => $user_id,
 			'created_at' => $now,
 		));
@@ -148,8 +152,8 @@ class Inventory_model extends CI_Model
 				'item_id'        => (int) $item_id,
 				'transaction_id' => $trx_id,
 				'qty'            => (int) $qty,
-				'unit_price'     => $item['unit_price'],
-				'total'          => (int) $qty * $item['unit_price'],
+				'unit_price'     => $price,
+				'total'          => (int) $qty * $price,
 				'usage_date'     => $date,
 				'created_at'     => $now,
 			));
@@ -184,7 +188,7 @@ class Inventory_model extends CI_Model
 	public function usage_for_motor($motor_id)
 	{
 		$rows = $this->db
-			->select('su.*, i.code AS item_code, i.name AS item_name, i.unit, t.note, u.name AS created_by_name')
+			->select('su.*, i.code AS item_code, i.name AS item_name, i.unit, t.note, t.reg_code, u.name AS created_by_name')
 			->from('sparepart_usage su')
 			->join('inventory_items i', 'i.id = su.item_id')
 			->join('inventory_transactions t', 't.id = su.transaction_id', 'left')
